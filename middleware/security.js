@@ -16,6 +16,15 @@ const { randomUUID, timingSafeEqual } = require('crypto');
  *   A10:2025 – SSRF                          (service callback restrictions)
  */
 
+// Code labs (course.config.js codeLabs.skulpt) load Skulpt from jsDelivr; allow exactly those two files.
+let SKULPT_SRC = '';
+try {
+  const course = require('../course.config.js');
+  if (course.codeLabs && course.codeLabs.skulpt) {
+    SKULPT_SRC = ' https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js';
+  }
+} catch { /* no course config: no code labs */ }
+
 function isProduction() {
   // Trimmed: a stray space in NODE_ENV must not silently disable the
   // production guards that refuse to start on a default secret.
@@ -165,7 +174,7 @@ function securityHeaders() {
     // nonce only after those scripts are extracted to external files.
     res.set('Content-Security-Policy', [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline'" + SKULPT_SRC,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",

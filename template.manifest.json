@@ -1,5 +1,5 @@
 {
-  "version": "template-v2",
+  "version": "template-v3",
   "generated": "2026-12-10",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -27,7 +27,7 @@
     "docs/SEARCH_PLAN.md": "506df794724cb0ab",
     "docs/TEMPLATE.md": "a329194f5a10bde9",
     "index.html": "94edf4f47232e605",
-    "middleware/security.js": "c94f1d447bc2fd6b",
+    "middleware/security.js": "2666c5de920b52b8",
     "question-importer/Dockerfile": "b72c7245c4a74084",
     "question-importer/package.json": "4afddafb5dfbd414",
     "question-importer/parsers/docx-parser.js": "5f56480fad701b45",
@@ -37,7 +37,7 @@
     "question-importer/tests/importer-server.test.js": "2f0627a9affdf211",
     "question-importer/tests/question-detector.test.js": "78d8b3ba9fb70e03",
     "routes/ai.js": "94e15a5be45ab6c3",
-    "scripts/build-content.js": "01be7b6ea3c5065f",
+    "scripts/build-content.js": "4b4bd3c373500c61",
     "scripts/check-question-sync.js": "3f810792a71f693d",
     "scripts/compare-blind.js": "fc5c9c6605313305",
     "scripts/make-audit-inputs.js": "ad97f4dd2baf9268",
@@ -72,6 +72,6 @@
     "tests/toolbar-top-layout.test.js": "49a9f58831f7fab7",
     "tests/topbar-layout.test.js": "91cbb62321d5106c",
     "tests/ui-full-bank-csp.test.js": "ce9953501671de1a",
-    "tests/ui-routing.test.js": "e3fc825f45a62153"
+    "tests/ui-routing.test.js": "33a74cbd0c3743ad"
   }
 }

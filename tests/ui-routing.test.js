@@ -27,7 +27,9 @@ describe('UI wiring regressions', () => {
   test('course chapter titles from meta.js are in the sidebar (no other-course substitution)', () => {
     const t = require('../content/src/meta.js').chapters[0].title;
     assert.ok(html.includes(t.replace(/&/g, '&amp;')) || html.includes(t), 'first chapter title in sidebar');
-    assert.doesNotMatch(html, /id="nav-ch1"[^>]*>[\s\S]{0,80}Security Fundamentals/);
+    // the ch1 sidebar link shows this course's own chapter 1 title, not another course's
+    const navCh1 = (html.match(/id="nav-ch1"[^>]*>([\s\S]{0,200}?)<span class="ch-progress"/) || [])[1] || '';
+    assert.ok(navCh1.includes(t.replace(/&/g, '&amp;')) || navCh1.includes(t), 'nav-ch1 shows the first chapter title');
   });
 
   test('query routing is retained (no Security+ hash router swap)', () => {
