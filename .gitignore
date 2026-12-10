@@ -19,8 +19,8 @@ db/*.db-journal
 uploads/
 
 # ── Copyrighted / proprietary study materials ─────────────
-# Do NOT commit licensed PDFs to a public repo
-materials/*.pdf
+# Do NOT commit licensed books, PDFs, slide decks or question files (any file type, any subfolder)
+materials/
 
 # ── OS / editor ───────────────────────────────────────────
 .DS_Store

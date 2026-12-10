@@ -1,5 +1,5 @@
 {
-  "version": "template-v3",
+  "version": "template-v4",
   "generated": "2026-12-10",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -7,7 +7,7 @@
     ".gitattributes": "c13aa0ba884edde0",
     ".github/workflows/ci.yml": "4b959ac435bf7584",
     ".github/workflows/pages.yml": "4a865fac4e24d77e",
-    ".gitignore": "58b70be21b4507ea",
+    ".gitignore": "13fe502e41e314e8",
     "404.html": "ba728e9a09dca499",
     "Dockerfile.lms": "7806dddd3f348e4e",
     "content/study-spa/assets/styles.css": "93eabbf41b6f3cc3",
