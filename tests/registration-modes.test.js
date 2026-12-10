@@ -20,7 +20,10 @@ const SERVER = path.join(__dirname, '..', 'server.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'sb_regmode_'));
 const SECRET = 'registration-modes-test-secret-0123456789';
 const children = [];
-after(() => { for (const c of children) c.kill(); fs.rmSync(TMP, { recursive: true, force: true }); });
+after(async () => {
+  await Promise.all(children.map(c => new Promise(r => { if (c.exitCode !== null) return r(); c.once('exit', r); c.kill(); })));
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch { /* Windows keeps the server's open DB locked until the process exits; leave the temp file */ }
+});
 
 // Starts server.js on an ephemeral port in a child process; resolves its base URL.
 function startServer(name, env) {

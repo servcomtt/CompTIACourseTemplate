@@ -59,7 +59,7 @@ before(async () => {
 after(async () => {
   server.closeAllConnections(); await new Promise(r => server.close(r));
   importer.closeAllConnections(); await new Promise(r => importer.close(r));
-  fs.rmSync(TMP, { recursive: true, force: true });
+  try { fs.rmSync(TMP, { recursive: true, force: true }); } catch { /* Windows keeps the server's open DB locked until the process exits; leave the temp file */ }
 });
 
 describe('question-import upload copies', () => {

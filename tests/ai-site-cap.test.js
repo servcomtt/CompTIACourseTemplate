@@ -82,7 +82,9 @@ after(async () => {
   try { sqlite.close(); } catch { /* ignore */ }
   upstream.closeAllConnections(); await new Promise(r => upstream.close(r));
   server.closeAllConnections(); await new Promise(r => server.close(r));
-  for (const sfx of ['', '-wal', '-shm']) fs.rmSync(TEST_DB + sfx, { force: true });
+  for (const sfx of ['', '-wal', '-shm']) {
+    try { fs.rmSync(TEST_DB + sfx, { force: true }); } catch { /* Windows keeps the server's open DB locked until the process exits; leave the temp file */ }
+  }
 });
 
 describe('/api/ai daily caps', () => {
