@@ -28,7 +28,7 @@ vm.runInContext(
     slice('const PQ_EXAM_SECONDS', 'const PQ_STATS_KEY'),
     slice('function pqFmtClock', 'function pqDomainCountRequests'),
     slice('const PQ_TASKS = {', 'const pqIx ='),
-    'this.__t = { PQ_EXAM_SECONDS, PQ_EXAM_MAX_Q, PQ_DOMAIN_WEIGHTS, PQ_DOMAIN_CHAPTERS, pqFmtClock, pqWeightedSample, PQ_TASKS, pqInteractiveTabs };',
+    'this.__t = { PQ_EXAM_SECONDS, PQ_EXAM_MAX_Q, PQ_DOMAIN_WEIGHTS, PQ_DOMAIN_CHAPTERS, pqFmtClock, pqWeightedSample, pqFilterBySource, PQ_TASKS, pqInteractiveTabs };',
   ].join('\n'),
   ctx,
 );
@@ -143,4 +143,24 @@ test('sim: tabs of tasks; exhibit-only tabs allowed; broken data degrades (null)
   const single = T.pqInteractiveTabs({ type: 'order', items: ['a', 'b'] });
   assert.equal(single.length, 1);
   assert.equal(single[0].tasks[0].kind, 'order');
+});
+
+test('question source filter: unseen, got wrong, and both', () => {
+  const pool = [1, 2, 3, 4, 5].map((num) => ({ num, topic: TOPICS[0] }));
+  const hist = { seen: { 1: 1, 2: 1, 3: 1 }, missed: { 2: 1, 4: 2 } };
+  const nums = (src) => T.pqFilterBySource(pool, src, hist).map((q) => q.num);
+  assert.deepEqual(nums('all'), [1, 2, 3, 4, 5]);
+  assert.deepEqual(nums('unseen'), [5], 'q4 is in missed, so it counts as seen');
+  assert.deepEqual(nums('missed'), [2, 4]);
+  assert.deepEqual(nums('unseenOrMissed'), [2, 4, 5]);
+  assert.deepEqual(T.pqFilterBySource(pool, 'unseen', {}).length, 5, 'no history: everything is unseen');
+  assert.deepEqual(T.pqFilterBySource(pool, 'missed', undefined).length, 0);
+});
+
+test('practice quiz page wires the question-source choice', () => {
+  for (const id of ['pq-src-all', 'pq-src-unseen', 'pq-src-missed', 'pq-src-unseenOrMissed']) {
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  assert.match(html, /function pqGetPool\(\)\s*\{\s*return pqFilterBySource\(/);
+  assert.match(html, /st\.seen\[a\.q\.num\] = 1;/, 'answered questions are recorded as seen');
 });

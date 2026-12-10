@@ -954,6 +954,8 @@
   .pq-mode-btn { flex: 1; padding: 11px; border-radius: 8px; border: 2px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.18s; }
   .pq-mode-btn:hover { border-color: var(--primary); }
   .pq-mode-btn.selected { border-color: var(--primary); background: rgba(26,115,232,0.1); color: var(--primary-text); }
+  #pq-source-block .pq-mode-btn { flex: 1 1 calc(50% - 8px); }
+  .pq-src-n { font-weight: 400; opacity: 0.8; }
 
   .pq-progress-bar-wrap { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
   .pq-progress-bar { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.3s; }
@@ -1878,6 +1880,16 @@
             </div>
             <div class="card" style="margin-bottom:16px">
               <h3><span class="icon">⚙️</span> Quiz Options</h3>
+              <div style="margin-bottom:14px" id="pq-source-block">
+                <div style="font-size:13px;font-weight:600;margin-bottom:8px">Questions to include</div>
+                <div class="pq-mode-row" style="flex-wrap:wrap">
+                  <button class="pq-mode-btn selected" id="pq-src-all" onclick="pqSetSource('all')">📚 All questions <span class="pq-src-n" id="pq-src-n-all"></span></button>
+                  <button class="pq-mode-btn" id="pq-src-unseen" onclick="pqSetSource('unseen')">🆕 Not seen yet <span class="pq-src-n" id="pq-src-n-unseen"></span></button>
+                  <button class="pq-mode-btn" id="pq-src-missed" onclick="pqSetSource('missed')">❌ Got wrong <span class="pq-src-n" id="pq-src-n-missed"></span></button>
+                  <button class="pq-mode-btn" id="pq-src-unseenOrMissed" onclick="pqSetSource('unseenOrMissed')">🔁 Not seen + got wrong <span class="pq-src-n" id="pq-src-n-unseenOrMissed"></span></button>
+                </div>
+                <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0">"Got wrong" holds the questions whose last answer was wrong; answering one correctly takes it off the list. <a href="#" onclick="pqResetHistory();return false" id="pq-reset-history">Reset question history</a></p>
+              </div>
               <div style="margin-bottom:14px">
                 <div style="font-size:13px;font-weight:600;margin-bottom:8px">Order</div>
                 <div class="pq-mode-row">
@@ -4894,6 +4906,7 @@ let pqState = {
   total: 0,
   aiAbort: null,
   multiOnly: false,
+  source: 'all',      // 'all' | 'unseen' | 'missed' | 'unseenOrMissed' (training only)
   flagged: new Set(), // question nums flagged for review this run
   recorded: false     // results already saved to weak-area stats
 };
@@ -4927,6 +4940,22 @@ function pqShuffle(arr) {
   const a = [...arr];
   for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
   return a;
+}
+/**
+ * Filter a pool by the learner's answer history. `history` is { seen:{num:1}, missed:{num:count} } as saved
+ * by pqRecordStats. 'unseen' = never answered, 'missed' = last answer was wrong, 'unseenOrMissed' = both.
+ * A question in `missed` always counts as seen (history saved before `seen` existed only had `missed`).
+ */
+function pqFilterBySource(pool, source, history) {
+  if (!source || source === 'all') return pool;
+  const missed = (history && history.missed) || {};
+  const seen = (history && history.seen) || {};
+  const isMissed = q => Object.prototype.hasOwnProperty.call(missed, q.num);
+  const isSeen = q => isMissed(q) || Object.prototype.hasOwnProperty.call(seen, q.num);
+  if (source === 'unseen') return pool.filter(q => !isSeen(q));
+  if (source === 'missed') return pool.filter(isMissed);
+  if (source === 'unseenOrMissed') return pool.filter(q => isMissed(q) || !isSeen(q));
+  return pool;
 }
 /** Draw `total` questions from `pool` split across domains by weight (largest remainder; shortfalls go to domains with spare). */
 function pqWeightedSample(pool, total) {
@@ -5290,7 +5319,12 @@ function pqClearTopics() {
   pqUpdateMaxLabel();
 }
 function pqUpdateMaxLabel() {
-  const pool = pqGetPool();
+  const base = pqBasePool(), hist = pqLoadHistory();
+  ['all', 'unseen', 'missed', 'unseenOrMissed'].forEach(k => {
+    const n = document.getElementById('pq-src-n-' + k);
+    if (n) n.textContent = '(' + pqFilterBySource(base, k, hist).length + ')';
+  });
+  const pool = pqFilterBySource(base, pqState.source, hist);
   const el = document.getElementById('pq-max-label');
   if (el) el.textContent = pool.length;
   const mc = document.getElementById('pq-multi-count');
@@ -5319,11 +5353,38 @@ function pqSetCount(n) {
   const inp = document.getElementById('pq-count-input');
   if (inp) inp.value = n;
 }
-function pqGetPool() {
+function pqBasePool() {
   const topics = pqState.selectedTopics;
   let pool = topics.length > 0 ? QUIZ_BANK.filter(q => topics.includes(q.topic)) : QUIZ_BANK;
   if (pqState.multiOnly) pool = pool.filter(q => q.ans.length > 1);
   return pool;
+}
+function pqGetPool() {
+  return pqFilterBySource(pqBasePool(), pqState.source, pqLoadHistory());
+}
+/** The learner's saved answer history: { seen:{num:1}, missed:{num:count} }. */
+function pqLoadHistory() {
+  try {
+    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    return { seen: st.seen || {}, missed: st.missed || {} };
+  } catch (e) { return { seen: {}, missed: {} }; }
+}
+function pqSetSource(src) {
+  pqState.source = src;
+  ['all', 'unseen', 'missed', 'unseenOrMissed'].forEach(k => {
+    const b = document.getElementById('pq-src-' + k);
+    if (b) b.classList.toggle('selected', k === src);
+  });
+  pqUpdateMaxLabel();
+}
+function pqResetHistory() {
+  if (!confirm('Clear which questions you have seen and got wrong? Your domain scores are kept.')) return;
+  try {
+    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    st.seen = {}; st.missed = {};
+    localStorage.setItem(PQ_STATS_KEY, JSON.stringify(st));
+  } catch (e) {}
+  pqUpdateMaxLabel();
 }
 
 function pqStart() {
@@ -5353,7 +5414,11 @@ function pqStart() {
       deck = deck.slice(0, pqState.count);
     }
   }
-  if (!deck.length) { alert('No questions match these settings. Adjust the topics, counts or multi-select filter.'); return; }
+  if (!deck.length) {
+    const why = { unseen: 'You have seen every question that matches these settings.', missed: 'No questions you got wrong match these settings.', unseenOrMissed: 'No unseen or wrong questions match these settings.' }[pqState.source];
+    alert((why ? why + ' ' : 'No questions match these settings. ') + 'Adjust the topics, counts, multi-select filter or "Questions to include".');
+    return;
+  }
   pqState.deck = deck;
   pqState.flagged = new Set();
   pqState.recorded = false;
@@ -6567,16 +6632,18 @@ function pqRecordStats(topicStats) {
   pqState.recorded = true;
   try {
     const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
-    st.domains = st.domains || {}; st.missed = st.missed || {};
+    st.domains = st.domains || {}; st.missed = st.missed || {}; st.seen = st.seen || {};
     Object.entries(topicStats).forEach(([t, {c, t: n}]) => {
       const d = st.domains[t] || (st.domains[t] = {c:0, t:0});
       d.c += c; d.t += n;
     });
     pqState.answers.forEach(a => {
+      st.seen[a.q.num] = 1;
       if (a.correct) delete st.missed[a.q.num]; else st.missed[a.q.num] = (st.missed[a.q.num] || 0) + 1;
     });
     localStorage.setItem(PQ_STATS_KEY, JSON.stringify(st));
   } catch (e) {}
+  if (typeof pqUpdateMaxLabel === 'function') pqUpdateMaxLabel();
   if (typeof renderDashboardActionCenter === 'function') renderDashboardActionCenter();
 }
 

@@ -1,5 +1,5 @@
 {
-  "version": "template-v5",
+  "version": "template-v6",
   "generated": "2026-12-10",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -12,7 +12,7 @@
     "Dockerfile.lms": "7806dddd3f348e4e",
     "content/study-spa/assets/styles.css": "93eabbf41b6f3cc3",
     "content/study-spa/db-client.js": "9b1ec5dd9b0068ab",
-    "content/study-spa/index.html": "33163ccbbc849cad",
+    "content/study-spa/index.html": "728c1d02bf1489e5",
     "content/study-spa/labs.js": "c9b48331d9aff735",
     "content/study-spa/sb-ollama-config.SAMPLE.js": "e678a0e05e595068",
     "db/schema.pg.sql": "d058415a0cac8ddb",
@@ -60,7 +60,7 @@
     "tests/private-files-guard.test.js": "356ad0831da3afb1",
     "tests/qimport-cleanup.test.js": "cded2a4feaf5fe2b",
     "tests/question-detector.test.js": "a0d4a3e8648f5ad4",
-    "tests/quiz-engine.test.js": "a4912dbb4a34a3cc",
+    "tests/quiz-engine.test.js": "aa17fa947b30cc70",
     "tests/quiz-navigation.test.js": "c775d5477b505e44",
     "tests/registration-modes.test.js": "c223cff13d6ff646",
     "tests/search-engine.test.js": "99a62efae9626d86",
