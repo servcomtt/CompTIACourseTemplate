@@ -22,7 +22,7 @@ The full list is `ENGINE` in `scripts/template-lib.js`. Generated files (`quiz_d
 ## Course settings
 
 Everything that names or sizes a course lives in `course.config.js`: slug, storage prefix, names, exam code, exam
-length and question cap, practice pass line, AI topic area, seed ids, outline counts and content minimums for the
+length and question cap, practice pass line, AI topic area, code-lab runtime (Skulpt, which also widens the CSP), seed ids, outline counts and content minimums for the
 tests, and bank-quality allowlists. Domains, weights, objectives and chapters live in `content/src/meta.js`.
 `build-content.js` writes them into `index.html` (`window.COURSE`, sidebar brand, exam constants, `data-course`
 text) and `routes/ai.js` reads them for the server-side AI prompts.

@@ -178,8 +178,18 @@ function domainThemeCss() {
   const vars = meta.domains.filter((d) => d.text).map((d) => `--dtext-${String(d.id).replace(/\D.*$/, '').slice(-1)}: ${d.color};`).join(' ');
   return vars ? `<style id="course-theme">body.theme-dark, body.theme-contrast { ${vars} }</style>` : '';
 }
+// Content-Security-Policy for hosts that cannot set headers (GitHub Pages). Code labs (course.config.js codeLabs.skulpt)
+// load the in-browser Python runtime from jsDelivr, so that origin is added to script-src only for those courses.
+const SKULPT = ['https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js', 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js'];
+function cspHtml() {
+  const skulpt = !!(course.codeLabs && course.codeLabs.skulpt);
+  const script = "script-src 'self' 'unsafe-inline'" + (skulpt ? ' https://cdn.jsdelivr.net' : '');
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; ${script}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">`
+    + (skulpt ? '\n' + SKULPT.map((u) => `<script src="${u}" defer></script>`).join('\n') : '');
+}
 function courseHeadHtml() {
   return `<title>${esc(course.name)} Study Buddy</title>
+${cspHtml()}
 <script>var COURSE = window.COURSE = ${JSON.stringify(coursePublic())};</script>
 ${domainThemeCss()}`.trimEnd();
 }
@@ -259,6 +269,12 @@ ${meta.examTips.map((x) => `          <li>${esc(x)}</li>`).join('\n')}
 }
 
 // ---------- HTML: chapter pages ----------
+// An overview chapter with no objectives of its own lists every domain instead.
+function objectivesListHtml(c) {
+  if (c.objectives.length) return c.objectives.map((o) => `          <li><strong>Objective ${o.num}</strong> — ${esc(o.title)}</li>`).join('\n');
+  return meta.domains.map((d) => `          <li><strong>Domain ${d.id}</strong> — ${esc(d.name)} (${d.pct}%)</li>`).join('\n')
+    + `\n          <li class="sub">This chapter introduces all ${meta.domains.length} domains at a high level</li>`;
+}
 const BADGE = {
   'click-match': ['badge-drag', 'Click &amp; Match'],
   'click-order': ['badge-drag', 'Click &amp; Order'],
@@ -288,7 +304,7 @@ function chapterHtml(c, i) {
       <div class="card">
         <h3><span class="icon">🎯</span> Exam Objectives Covered</h3>
         <ul class="topic-list">
-${c.objectives.map((o) => `          <li><strong>Objective ${o.num}</strong> — ${esc(o.title)}</li>`).join('\n')}
+${objectivesListHtml(c)}
         </ul>
       </div>
       <div class="card">

@@ -7,7 +7,7 @@
 // After editing, run: node scripts/build-content.js
 module.exports = {
   // Template version this course's engine files were last synced from (written by scripts/sync-template.js).
-  templateVersion: 'template-v1',
+  templateVersion: 'template-v2',
 
   // Identity
   slug: 'example',                 // lowercase; db course slug, window.SB_COURSE, docker names
@@ -25,6 +25,9 @@ module.exports = {
     minutes: 45,       // exam-mode countdown
     passPct: 75,       // practice readiness line for the PASS/NOT YET verdict
   },
+
+  // Code labs (lab type 'code-lab') run Python in the browser with Skulpt from jsDelivr. true adds that origin to the CSP.
+  codeLabs: { skulpt: false },
 
   // Study Buddy AI: the subject area the tutor may discuss besides the exam itself ("related <topicArea>").
   ai: { topicArea: 'IT concepts' },

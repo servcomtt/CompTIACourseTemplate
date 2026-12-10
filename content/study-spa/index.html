@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!--@@BEGIN course@@-->
 <title>Example Certification Study Buddy</title>
-<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v1","chapters":["ch1","ch2"]};</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v2","chapters":["ch1","ch2"]};</script>
 <style id="course-theme">body.theme-dark, body.theme-contrast { --dtext-1: #0092b8; }</style>
 <!--@@END course@@-->
 <!-- CSP for hosts that cannot set headers (GitHub Pages). frame-ancestors is not supported in meta CSP.
-     NOTE: connect-src 'self' blocks a remote SB_OLLAMA_URL (tunnel) or direct http://127.0.0.1:11434; to use one, add its origin to connect-src below. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+     NOTE: connect-src 'self' blocks a remote SB_OLLAMA_URL (tunnel) or direct http://127.0.0.1:11434; to use one, add its origin to connect-src in cspHtml() in scripts/build-content.js. -->
+<!-- (the Content-Security-Policy meta tag is generated into the course region above by scripts/build-content.js) -->
 <!-- HTTPS-hosted app (GitHub Pages, etc.): Ollama must be reachable at an https:// origin.
      Uncomment and edit — full guide: docs/OLLAMA_HTTPS.md -->
 <!-- <script>window.SB_OLLAMA_URL='https://YOUR-TUNNEL.trycloudflare.com';</script> -->

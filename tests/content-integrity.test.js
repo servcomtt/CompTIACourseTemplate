@@ -63,12 +63,16 @@ test('practice bank: unique numbers, valid answer keys, explanation for each', (
   }
 });
 
+// Names and exam codes of the other Study Buddy courses; the course's own (course.config.js) are skipped.
+const OWN = [course.examCode, course.name, course.shortName, course.slug].map((x) => String(x).toLowerCase());
+const OTHER_COURSES = ['DA0-00', 'SY0-7', 'CAS-00', 'CV0-00', 'SK0-00', 'CY0-00', 'DataPlus', 'Data+ ', 'SecurityX', 'Security+ ', 'Server+ ', 'Cloud+ ', 'SecAI+', 'dsb_settings']
+  .filter((m) => !OWN.some((o) => o.includes(m.trim().toLowerCase())));
 test('no leftover branding from other courses in shipped frontend files', () => {
   const files = ['index.html', 'labs.js', 'db-client.js', 'quiz_data.js', 'explanations.js'].map((f) => path.join(spa, f));
   files.push(path.join(root, 'db', 'seeds.sql'), path.join(root, 'index.html'));
   for (const f of files) {
     const t = fs.readFileSync(f, 'utf8');
-    assert.ok(!/DA0-00|SY0-7|DataPlus|Data\+ |dsb_settings/.test(t), 'stale reference in ' + path.basename(f));
+    for (const m of OTHER_COURSES) assert.ok(!t.toLowerCase().includes(m.toLowerCase()), `stale "${m}" in ${path.basename(f)}`);
   }
 });
 
