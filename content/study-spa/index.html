@@ -6,7 +6,7 @@
 <!--@@BEGIN course@@-->
 <title>Example Certification Study Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v4","chapters":["ch1","ch2"]};</script>
+<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v7","chapters":["ch1","ch2"]};</script>
 <style id="course-theme">body.theme-dark, body.theme-contrast { --dtext-1: #0092b8; }</style>
 <!--@@END course@@-->
 <!-- CSP for hosts that cannot set headers (GitHub Pages). frame-ancestors is not supported in meta CSP.
@@ -177,6 +177,7 @@
     text-align: center;
     min-width: 0;
   }
+  #page-practiceQuiz .dashboard-hero .exam-meta > div > div { background: none; padding: 0; border-radius: 0; }
   @media (max-width: 640px) {
     #page-practiceQuiz .dashboard-hero {
       grid-template-columns: 1fr;
@@ -185,6 +186,12 @@
       grid-column: 1;
       grid-row: auto;
       justify-content: flex-end;
+    }
+    #page-practiceQuiz #pq-results-screen .dashboard-hero .exam-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
     }
     #page-practiceQuiz .dashboard-hero h2 {
       margin-bottom: 6px;
@@ -959,9 +966,10 @@
 
   .pq-progress-bar-wrap { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
   .pq-progress-bar { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.3s; }
-  .pq-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+  .pq-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+  .pq-meta > span { white-space: nowrap; }
   .pq-topic-tag { display: inline-block; background: rgba(26,115,232,0.1); color: var(--primary-text); border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; margin-bottom: 10px; }
-  .pq-question { font-size: 16px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; }
+  .pq-question { font-size: 16px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; white-space: pre-line; overflow-wrap: anywhere; }
   .pq-ix { display:block; }
   .pq-ix-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
   .pq-ix-tab { padding:6px 14px; border:2px solid var(--border); border-radius:8px; background:#fff; cursor:pointer; font-size:13px; font-weight:600; }
@@ -992,7 +1000,7 @@
   .pq-exhibit { font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.45; white-space: pre; overflow-x: auto; background: #f6f8fa; color: #1f2328; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 12px 0; max-height: 420px; overflow-y: auto; }
   .pq-multi-hint { font-size: 12px; color: var(--warning-text); font-weight: 700; margin-bottom: 12px; background: rgba(251,188,4,0.1); padding: 5px 12px; border-radius: 6px; display: inline-block; }
   .pq-options { display: flex; flex-direction: column; gap: 9px; }
-  .pq-opt { padding: 12px 18px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; font-size: 14px; text-align: left; background: #fff; transition: all 0.18s; display: flex; gap: 10px; align-items: flex-start; }
+  .pq-opt { padding: 12px 18px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; font: inherit; font-size: 14px; line-height: 1.5; color: var(--text); text-align: left; background: #fff; transition: all 0.18s; display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
   .pq-opt:hover:not([disabled]) { border-color: var(--primary); background: rgba(26,115,232,0.04); }
   .pq-opt.selected { border-color: var(--primary); background: rgba(26,115,232,0.08); }
   .pq-opt.correct { border-color: var(--accent); background: rgba(52,168,83,0.1); font-weight: 600; }
@@ -1017,7 +1025,14 @@
   .pq-qnav-grid button.wrong { background: rgba(234,67,53,0.1); border-color: var(--danger); color: var(--danger-text); }
   .pq-qnav-grid button.current { box-shadow: 0 0 0 2px var(--primary); border-color: var(--primary); }
   .pq-qnav-grid button.flag::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); border: 1px solid var(--warning-text); }
-  .pq-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+  .pq-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .pq-nav-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 640px) {
+    .pq-nav-btns { width: 100%; }
+    .pq-nav-btns .btn { flex: 1 1 auto; white-space: nowrap; }
+    /* The quiz header has its own Study Buddy button, so the floating one would only cover options here */
+    body.pq-quiz-active .sb-ask-fab { display: none; }
+  }
   .pq-score-row { display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
   .pq-score-box { flex: 1; min-width: 120px; background: var(--card-bg); border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow); text-align: center; }
   .pq-score-box .sb-val { font-size: 28px; font-weight: 800; }
@@ -1987,7 +2002,7 @@
           </div>
           <div class="pq-nav">
             <span style="font-size:12px;color:var(--text-muted)">Q#<span id="pq-orig-num"></span></span>
-            <div style="display:flex;gap:8px">
+            <div class="pq-nav-btns">
               <button class="btn btn-outline" id="pq-flag-btn" onclick="pqToggleFlag()" title="Flag this question for review" style="font-size:12px">🚩 Flag</button>
               <button class="btn btn-outline" id="pq-prev-btn" onclick="pqPrev()" style="display:none">◀ Previous</button>
               <button class="btn btn-outline" id="pq-submit-btn" onclick="pqSubmit()" style="display:none">Submit Answer</button>
@@ -2113,7 +2128,7 @@
         <p>Your all-in-one study companion for the <span data-course="examCode">EX0-001</span> exam. Work through all <span data-course="chapterCount">2</span> chapters with topics, flashcards, quizzes, and personal notes.</p>
       </div>
       <div class="stats-row">
-        <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-val">8</div><div class="stat-label">Total Chapters</div></div>
+        <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-val"><span data-course="chapterCount">2</span></div><div class="stat-label">Total Chapters</div></div>
         <div class="stat-card"><div class="stat-icon">🃏</div><div class="stat-val" id="stat-cards">8</div><div class="stat-label">Flashcards</div></div>
         <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val" id="stat-complete">0</div><div class="stat-label">Chapters Studied</div></div>
         <div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-val" id="stat-score">—</div><div class="stat-label">Quiz Score</div></div>
@@ -2732,7 +2747,7 @@ const acronymQuiz = [
 // ===== DATA =====
 /*@@BEGIN chapterTitles@@*/
 const chapterTitles = {
-  dashboard: 'Dashboard', domains: 'Exam Domains', acronyms: 'Acronym Flashcards', terminology: 'Terminology',
+  dashboard: 'Dashboard', domains: 'Exam Domains', acronyms: 'Acronym Flashcards', terminology: 'Terminology', practiceQuiz: 'Practice Quiz',
   ch1: "Ch 1: How Networks Move Data",
   ch2: "Ch 2: Security Fundamentals",
   'admin-qbank-dashboard': 'Question Bank', 'admin-qbank-import': 'Import Questions',
@@ -3718,6 +3733,13 @@ function updateAcroCard() {
   const card = document.getElementById('fc-acro');
   if (!card) return;
   card.classList.remove('flipped');
+  if (!acronymsList.length) { // a course may ship no acronyms
+    document.getElementById('acro-term').textContent = 'No acronyms yet';
+    document.getElementById('acro-def').textContent = 'This course has no acronym list.';
+    const u = document.getElementById('acro-use'); if (u) u.textContent = '';
+    document.getElementById('acro-counter').textContent = '0 / 0';
+    return;
+  }
   document.getElementById('acro-term').textContent = acronymsList[idx].a;
   document.getElementById('acro-def').textContent = acronymsList[idx].d;
   const use = document.getElementById('acro-use');
@@ -3725,8 +3747,8 @@ function updateAcroCard() {
   document.getElementById('acro-counter').textContent = (acroIndex + 1) + ' / ' + acronymsList.length;
 }
 function flipAcro() { document.getElementById('fc-acro').classList.toggle('flipped'); }
-function nextAcro() { acroIndex = (acroIndex + 1) % acronymsList.length; updateAcroCard(); }
-function prevAcro() { acroIndex = (acroIndex - 1 + acronymsList.length) % acronymsList.length; updateAcroCard(); }
+function nextAcro() { if (!acronymsList.length) return; acroIndex = (acroIndex + 1) % acronymsList.length; updateAcroCard(); }
+function prevAcro() { if (!acronymsList.length) return; acroIndex = (acroIndex - 1 + acronymsList.length) % acronymsList.length; updateAcroCard(); }
 function shuffleAcro() {
   for (let i = acroOrder.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -5489,6 +5511,7 @@ function sbAskSync() {
     if (ov && x && ov.classList.contains('sb-ask-overlay--open')) x.click(); // close an open dialog before hiding it
   }
   region.hidden = !on;
+  document.body.classList.toggle('pq-quiz-active', on);
 }
 function pqShowScreen(screen) {
   document.getElementById('pq-setup-screen').style.display = screen==='setup'?'block':'none';
@@ -5558,7 +5581,9 @@ function pqRenderQuestion() {
       const btn = document.createElement('button');
       btn.className = 'pq-opt';
       btn.dataset.letter = letter;
-      btn.innerHTML = `<span class="opt-letter">${letter}.</span><span>${text}</span>`;
+      const letterEl = document.createElement('span'); letterEl.className = 'opt-letter'; letterEl.textContent = letter + '.';
+      const textEl = document.createElement('span'); textEl.textContent = text;
+      btn.append(letterEl, textEl);
       btn.onclick = () => pqSelectOpt(letter, btn, isMulti);
       optsContainer.appendChild(btn);
     });
@@ -5712,12 +5737,13 @@ function pqEscapeRegex(value) {
 }
 
 function pqExtractExplanationLetters(html) {
-  const matches = String(html || '').match(/<strong>([A-F])\)/g) || [];
+  // Matches "<strong>A)", "<strong>A and F)", "<strong>A, C and E)" (letters A-H).
+  const re = /<strong>\s*([A-H](?:\s*(?:,|and|&amp;|&)\s*[A-H])*)\s*\)/g;
   const seen = [];
-  matches.forEach(match => {
-    const letter = match.replace(/<strong>|[\)\s]/g, '').charAt(0);
-    if (letter && !seen.includes(letter)) seen.push(letter);
-  });
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    (m[1].match(/[A-H]/g) || []).forEach(letter => { if (!seen.includes(letter)) seen.push(letter); });
+  }
   return seen;
 }
 
@@ -6295,7 +6321,7 @@ function pqShowResults() {
   document.getElementById('pq-results-title').textContent = isExam ? (pass ? 'Exam Complete: PASS (practice)' : 'Exam Complete: NOT YET (practice)') : 'Training Complete!';
   document.getElementById('pq-results-summary').textContent =
     `You answered ${correct} of ${total} correctly (${pct}%) in ${m}:${s<10?'0':''}${s}` +
-    (isExam && unanswered > 0 ? `; ${unanswered} unanswered counted as incorrect` : '') + '. ' +
+    (unanswered > 0 ? (isExam ? `; ${unanswered} unanswered counted as incorrect` : `; ${unanswered} skipped and not scored`) : '') + '. ' +
     (isExam
       ? `Practice verdict uses a ${PQ_PRACTICE_PASS_PCT}% readiness line. The real ${COURSE.examCode} exam reports pass/fail only, with no published cut score or scaled score, so treat this as a readiness signal and review the domain breakdown below.`
       : 'The real exam reports pass/fail only, so use this score as a readiness signal: review the explanations below, especially for missed domains.');
@@ -6304,6 +6330,7 @@ function pqShowResults() {
     ${isExam ? `<div><div class="label">Result</div><div class="value">${pass ? 'PASS' : 'FAIL'}</div></div>` : `<div><div class="label">Score</div><div class="value">${pct}%</div></div>`}
     <div><div class="label">Correct</div><div class="value">${correct}</div></div>
     <div><div class="label">Incorrect</div><div class="value">${total-correct}</div></div>
+    ${unanswered > 0 ? `<div><div class="label">${isExam ? 'Unanswered' : 'Skipped'}</div><div class="value">${unanswered}</div></div>` : ''}
     <div><div class="label">Time</div><div class="value">${m}:${s<10?'0':''}${s}</div></div>
     `;
 
@@ -6312,6 +6339,7 @@ function pqShowResults() {
     <div class="pq-score-box"><div class="sb-val" style="color:${pct>=70?'var(--accent)':'var(--danger)'}">${pct}%</div><div class="sb-label">Final Score</div></div>
     <div class="pq-score-box"><div class="sb-val" style="color:var(--accent)">${correct}</div><div class="sb-label">Correct</div></div>
     <div class="pq-score-box"><div class="sb-val" style="color:var(--danger)">${total-correct}</div><div class="sb-label">Incorrect</div></div>
+    ${unanswered > 0 ? `<div class="pq-score-box"><div class="sb-val" style="color:var(--text-muted)">${unanswered}</div><div class="sb-label">${isExam ? 'Unanswered (incorrect)' : 'Skipped'}</div></div>` : ''}
     <div class="pq-score-box"><div class="sb-val" style="color:var(--primary)">${pqState.deck.length}</div><div class="sb-label">Questions</div></div>`;
 
   // Topic breakdown
@@ -6345,7 +6373,7 @@ function pqShowResults() {
   } else {
     wrongList.innerHTML = wrongItems.map(({q, selected, earned, max}) =>
       `<div class="pq-result-item wrong">
-        <div class="ri-q">Q${q.num}: ${q.q.substring(0,100)}${q.q.length>100?'...':''}</div>
+        <div class="ri-q">Q${q.num}: ${pqEscapeHtml(q.q.substring(0,100))}${q.q.length>100?'...':''}</div>
         <div class="ri-ans">${pqAnsLine(q, selected, earned, max)}</div>
         <div class="ri-ans">Review: ${pqLessonLinks(q)}</div>
       </div>`).join('');
@@ -6373,7 +6401,7 @@ function pqShowResults() {
         </div>` : '';
       return `<div class="pq-review-item ${c?'correct':'wrong'}">
         <div class="ri-header">
-          <div class="ri-q">Q${q.num}: ${q.q.substring(0,120)}${q.q.length>120?'...':''}</div>
+          <div class="ri-q">Q${q.num}: ${pqEscapeHtml(q.q.substring(0,120))}${q.q.length>120?'...':''}</div>
           <span class="ri-verdict">${flagged ? '🚩 ' : ''}${c ? '✅ Correct' : '❌ Wrong'}</span>
         </div>
         <div class="ri-ans">${pqAnsLine(q, selected, earned, max, true)}${c ? '' : ' &nbsp;|&nbsp; Review: ' + pqLessonLinks(q)}</div>

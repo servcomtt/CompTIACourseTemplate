@@ -373,7 +373,7 @@ ${labs}
 function titlesJs() {
   const ch = chapters.map((c, i) => `  ${c.id}: ${JSON.stringify(`Ch ${i + 1}: ${c.title}`)}`).join(',\n');
   return `const chapterTitles = {
-  dashboard: 'Dashboard', domains: 'Exam Domains', acronyms: 'Acronym Flashcards', terminology: 'Terminology',
+  dashboard: 'Dashboard', domains: 'Exam Domains', acronyms: 'Acronym Flashcards', terminology: 'Terminology', practiceQuiz: 'Practice Quiz',
 ${ch},
   'admin-qbank-dashboard': 'Question Bank', 'admin-qbank-import': 'Import Questions',
   'admin-qbank-review': 'Review Studio', 'admin-qbank-drafts': 'Draft Queue',

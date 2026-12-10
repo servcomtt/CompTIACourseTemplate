@@ -1,5 +1,5 @@
 {
-  "version": "template-v6",
+  "version": "template-v7",
   "generated": "2026-12-10",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -12,7 +12,7 @@
     "Dockerfile.lms": "7806dddd3f348e4e",
     "content/study-spa/assets/styles.css": "93eabbf41b6f3cc3",
     "content/study-spa/db-client.js": "9b1ec5dd9b0068ab",
-    "content/study-spa/index.html": "728c1d02bf1489e5",
+    "content/study-spa/index.html": "e47bb038bba30122",
     "content/study-spa/labs.js": "c9b48331d9aff735",
     "content/study-spa/sb-ollama-config.SAMPLE.js": "e678a0e05e595068",
     "db/schema.pg.sql": "d058415a0cac8ddb",
@@ -37,7 +37,7 @@
     "question-importer/tests/importer-server.test.js": "2f0627a9affdf211",
     "question-importer/tests/question-detector.test.js": "78d8b3ba9fb70e03",
     "routes/ai.js": "94e15a5be45ab6c3",
-    "scripts/build-content.js": "4b4bd3c373500c61",
+    "scripts/build-content.js": "340309c30dbf66a3",
     "scripts/check-question-sync.js": "3f810792a71f693d",
     "scripts/compare-blind.js": "fc5c9c6605313305",
     "scripts/make-audit-inputs.js": "ad97f4dd2baf9268",
@@ -62,6 +62,7 @@
     "tests/question-detector.test.js": "a0d4a3e8648f5ad4",
     "tests/quiz-engine.test.js": "aa17fa947b30cc70",
     "tests/quiz-navigation.test.js": "c775d5477b505e44",
+    "tests/quiz-render.test.js": "00ffa3800b48db11",
     "tests/registration-modes.test.js": "c223cff13d6ff646",
     "tests/search-engine.test.js": "99a62efae9626d86",
     "tests/security-regression.test.js": "677fbcbcd24b2ab1",
