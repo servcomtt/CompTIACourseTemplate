@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ matrix.node-version }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-${{ matrix.node-version }}-
+
+      - name: Install build tools for native modules
+        run: sudo apt-get update && sudo apt-get install -y python3 make g++
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Initialize database
+        run: npm run db:init
+
+      - name: Seed database
+        run: npm run db:seed
+
+      - name: Run tests
+        run: npm test
+        env:
+          JWT_SECRET: ci-test-secret
+          LMS_PORT: 3001
+
+      - name: Verify question bank sync
+        run: npm run check:question-sync
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check for secrets in code
+        run: |
+          echo "Scanning tracked files for potential secrets..."
+          FOUND=$(git ls-files -z -- '*.js' '*.json' '*.html' '*.yml' '*.yaml' '*.md' '.env*' '*/.env*' \
+            | xargs -0 grep -InHiE \
+              "(password|passwd|secret|api[_-]?key|token)[A-Za-z0-9_]*[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"']{8,}" \
+            | grep -vE '(^|/)tests/' \
+            | grep -viE 'changeme|your-|example|placeholder|TOKEN_KEY|<[^>]+>|\$\{\{' || true)
+          if [ -n "$FOUND" ]; then
+            echo "::error::Potential secrets found - review these lines:"
+            echo "$FOUND"
+            exit 1
+          else
+            echo "No hardcoded secrets found."
+          fi
+
+      - name: Validate JSON files
+        run: |
+          for f in $(find . -name '*.json' -not -path './node_modules/*'); do
+            python3 -c "import json; json.load(open('$f'))" && echo "OK: $f" || echo "INVALID: $f"
+          done
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Verify question bank sync
+        run: npm run check:question-sync
+
+      - name: Build LMS image
+        run: docker build -f Dockerfile.lms -t studybuddy-lms:${{ github.sha }} .
+
+      - name: Build question-importer image
+        run: docker build -f question-importer/Dockerfile -t studybuddy-importer:${{ github.sha }} ./question-importer
+
+      - name: Verify images
+        run: |
+          docker images | grep studybuddy
+          echo "All images built successfully."

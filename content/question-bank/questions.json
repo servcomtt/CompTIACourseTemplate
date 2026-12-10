@@ -1,0 +1,218 @@
+[
+  {
+    "num": 1,
+    "q": "Users report that https://intranet.example.com does not load, but https://10.0.0.15 (the same server) works. Which service should the technician troubleshoot?",
+    "opts": [
+      [
+        "A",
+        "DHCP"
+      ],
+      [
+        "B",
+        "NTP"
+      ],
+      [
+        "C",
+        "DNS"
+      ],
+      [
+        "D",
+        "SNMP"
+      ]
+    ],
+    "ans": "C",
+    "topic": "Networking Basics"
+  },
+  {
+    "num": 2,
+    "q": "A firewall must allow encrypted remote command-line administration of Linux servers. Which port should be opened?",
+    "opts": [
+      [
+        "A",
+        "TCP 22"
+      ],
+      [
+        "B",
+        "TCP 23"
+      ],
+      [
+        "C",
+        "UDP 161"
+      ],
+      [
+        "D",
+        "TCP 80"
+      ]
+    ],
+    "ans": "A",
+    "topic": "Networking Basics"
+  },
+  {
+    "num": 3,
+    "q": "A laptop joins the office Wi-Fi and receives the address 169.254.12.7. Which service most likely failed?",
+    "opts": [
+      [
+        "A",
+        "DNS"
+      ],
+      [
+        "B",
+        "NAT"
+      ],
+      [
+        "C",
+        "HTTPS"
+      ],
+      [
+        "D",
+        "DHCP"
+      ]
+    ],
+    "ans": "D",
+    "topic": "Networking Basics"
+  },
+  {
+    "num": 4,
+    "q": "Which layer of the TCP/IP model is responsible for moving frames across one physical network?",
+    "opts": [
+      [
+        "A",
+        "Application"
+      ],
+      [
+        "B",
+        "Link"
+      ],
+      [
+        "C",
+        "Transport"
+      ],
+      [
+        "D",
+        "Internet"
+      ]
+    ],
+    "ans": "B",
+    "topic": "Networking Basics"
+  },
+  {
+    "num": 5,
+    "q": "Which two protocols are used at the transport layer of the TCP/IP model? (Choose two.)",
+    "opts": [
+      [
+        "A",
+        "TCP"
+      ],
+      [
+        "B",
+        "IP"
+      ],
+      [
+        "C",
+        "UDP"
+      ],
+      [
+        "D",
+        "ARP"
+      ]
+    ],
+    "ans": "AC",
+    "topic": "Networking Basics"
+  },
+  {
+    "num": 6,
+    "q": "A company must make sure that stolen laptops do not expose customer files. Which control best meets this requirement?",
+    "opts": [
+      [
+        "A",
+        "Full disk encryption"
+      ],
+      [
+        "B",
+        "A host-based firewall"
+      ],
+      [
+        "C",
+        "Automatic OS updates"
+      ],
+      [
+        "D",
+        "Daily backups"
+      ]
+    ],
+    "ans": "A",
+    "topic": "Security Basics"
+  },
+  {
+    "num": 7,
+    "q": "An administrator wants to confirm that a downloaded installer was not modified. What should the administrator compare?",
+    "opts": [
+      [
+        "A",
+        "The file size"
+      ],
+      [
+        "B",
+        "The file hash with the vendor's published hash"
+      ],
+      [
+        "C",
+        "The download speed"
+      ],
+      [
+        "D",
+        "The file name"
+      ]
+    ],
+    "ans": "B",
+    "topic": "Security Basics"
+  },
+  {
+    "num": 8,
+    "q": "A help desk technician has full domain administrator rights but only needs to reset user passwords. Which principle does this violate?",
+    "opts": [
+      [
+        "A",
+        "Defense in depth"
+      ],
+      [
+        "B",
+        "Separation of duties"
+      ],
+      [
+        "C",
+        "Availability"
+      ],
+      [
+        "D",
+        "Least privilege"
+      ]
+    ],
+    "ans": "D",
+    "topic": "Security Basics"
+  },
+  {
+    "num": 9,
+    "q": "Which of the following combinations is multifactor authentication?",
+    "opts": [
+      [
+        "A",
+        "A password and a security question"
+      ],
+      [
+        "B",
+        "A fingerprint and a face scan"
+      ],
+      [
+        "C",
+        "A password and a code from a hardware token"
+      ],
+      [
+        "D",
+        "A PIN and a password"
+      ]
+    ],
+    "ans": "C",
+    "topic": "Security Basics"
+  }
+]

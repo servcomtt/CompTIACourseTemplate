@@ -1,0 +1,67 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Study Buddy — LMS Server Container
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Two stages. The builder carries the native-module toolchain (python3, make,
+# g++); the runtime stage does not. Shipping the toolchain in the final image is
+# what put debian/python3.11 and the compiler's expat/openssl copies on the
+# vulnerability report — the runtime needs none of them.
+#
+# Base is trixie (Debian 13), not bookworm (Debian 12). The bookworm images
+# carry glibc 2.36-9+deb12u14, expat 2.5.0-1+deb12u2 and openssl 3.0.20-1~deb12u2,
+# all of which are on the CVE report. Trixie ships glibc 2.41, expat 2.7 and
+# openssl 3.5, none of which are affected.
+
+# ── Stage 1: build native modules ─────────────────────────────────────────────
+FROM node:22-trixie-slim AS builder
+
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
+# python3/make/g++ needed to compile better-sqlite3 native module. They stay in
+# this stage — only the compiled node_modules tree is copied forward.
+
+WORKDIR /app
+
+# Install exactly what package-lock.json records (no floating versions).
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+
+# ── Stage 2: runtime ──────────────────────────────────────────────────────────
+FROM node:22-trixie-slim AS runtime
+
+# Pull any security updates published since the base tag was built. Without
+# this the image is only as current as the last node:22-trixie-slim push.
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+# Drop the npm CLI from the runtime image. The container runs `node server.js`,
+# so npm is never invoked here — but its vendored dependencies (tar, pacote,
+# sigstore, brace-expansion) are what an image scanner reports against this
+# image. Removing it deletes that whole class of finding along with a package
+# manager an attacker could otherwise use.
+RUN rm -rf /usr/local/lib/node_modules/npm && rm -f /usr/local/bin/npm /usr/local/bin/npx
+
+WORKDIR /app
+
+# Prebuilt dependency tree from the builder — no compiler in this image.
+COPY --from=builder /app/node_modules ./node_modules
+
+COPY package.json ./
+COPY server.js ./
+COPY course.config.js ./
+COPY content/ ./content/
+COPY middleware/ ./middleware/
+COPY routes/ ./routes/
+COPY db/ ./db/
+
+RUN useradd -m -u 1001 lmsuser && chown -R lmsuser:lmsuser /app
+USER lmsuser
+
+EXPOSE 3001
+ENV NODE_ENV=production
+
+CMD ["node", "server.js"]

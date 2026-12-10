@@ -1,0 +1,16 @@
+# Private / non-public content must never enter the image build context.
+content/private
+**/content/private
+# Local-only Ollama tunnel config (may hold a personal URL); SAMPLE stays allowed.
+content/study-spa/sb-ollama-config.js
+**/sb-ollama-config.js
+materials
+presentations
+db/*.db
+db/*.db*
+db/*.sqlite*
+.env
+.env*
+.git
+node_modules
+**/node_modules

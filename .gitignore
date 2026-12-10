@@ -1,0 +1,66 @@
+# ── Dependencies ───────────────────────────────────────────
+node_modules/
+
+# ── Environment ────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Database (local dev only) ──────────────────────────────
+db/studybuddy.db
+db/*.db
+db/*.db-wal
+db/*.db-shm
+db/*.db-journal
+*.sqlite
+*.sqlite3
+
+# ── Uploads (user-generated) ──────────────────────────────
+uploads/
+
+# ── Copyrighted / proprietary study materials ─────────────
+# Do NOT commit licensed PDFs to a public repo
+materials/*.pdf
+
+# ── OS / editor ───────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# ── Claude Code session data ──────────────────────────────
+.claude/
+
+# ── Python ─────────────────────────────────────────────────
+__pycache__/
+*.pyc
+
+# ── Local Ollama HTTPS URL (optional; see docs/OLLAMA_HTTPS.md) ──
+content/study-spa/sb-ollama-config.js
+
+# ── Build output ──────────────────────────────────────────
+public/
+.next/
+webapp/.next/
+webapp/out/
+webapp/playwright-report/
+webapp/test-results/
+*.tsbuildinfo
+
+# ── Docker volumes / temp ──────────────────────────────────
+docker-data/
+
+# ── Scratch / generated extracts (do not commit) ───────────
+scripts/*_extracted.txt
+
+# ── Logs ───────────────────────────────────────────────────
+*.log
+npm-debug.log*
+
+# provided question set (local file) — kept out of public deploys
+content/private/
+# NOTE: content/study-spa/quiz_data_full.js (generated full question bank) is TRACKED and public by decision.
+# Everything under content/private/ (qa.txt, exhibits, held-back, hold, verification, fixes, interactive) stays private.

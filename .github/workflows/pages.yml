@@ -1,0 +1,61 @@
+name: Pages (GitHub)
+
+# Publishes ONLY the public study app (the only static deploy).
+# The site is public even from a private repo. The full question bank
+# (quiz_data_full.js) is intentionally public; everything else under content/private/
+# and materials/ is never copied (explicit allowlist + leak guard below).
+# GitHub Pages cannot set HTTP headers: the CSP comes from a <meta> tag in index.html.
+# Settings -> Pages -> Source must be "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Regenerate content
+        run: node scripts/build-content.js
+      - name: Assemble dist (explicit file list)
+        run: |
+          mkdir -p dist/quiz_images
+          cd content/study-spa
+          cp index.html db-client.js explanations.js labs.js quiz_data.js quiz_data_full.js question_images.js ../../dist/
+          cp -r assets ../../dist/
+          if [ -d quiz_images ]; then cp -r quiz_images/. ../../dist/quiz_images/; fi
+          cp index.html ../../dist/404.html
+      - name: Leak guard (allowlist model)
+        run: |
+          test -f dist/quiz_data_full.js || { echo "dist/quiz_data_full.js missing"; exit 1; }
+          # quiz_data_full.js is the ONLY allowed match for the private-looking patterns.
+          bad=$(find dist \( -iname '*private*' -o -iname 'qa.txt' -o -name '.env*' -o -iname '*.pdf' -o -iname '*.db' -o -ipath '*exhibits*' -o -iname 'held-back*' -o -iname 'hold.json' -o -iname '*verification*' \) ! -path 'dist/quiz_data_full.js')
+          if [ -n "$bad" ]; then
+            echo "Private file found in dist:"; echo "$bad"; exit 1
+          fi
+          if grep -rIlE 'quiz_data_private|content/private' dist --include='*.js' --include='*.html'; then
+            echo "dist script/page references the private bank or content/private"; exit 1
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

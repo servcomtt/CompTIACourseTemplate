@@ -1,0 +1,10 @@
+{
+  "note": "Hand-maintained traceability for the SAMPLE course. A real course lists its source documents, chapter-to-objective mapping, counts and flagged gaps here.",
+  "exam": "EX0-001",
+  "sources": [],
+  "chapters": {
+    "ch1": { "objectives": ["1.1", "1.2"], "topics": 2, "practice": 5 },
+    "ch2": { "objectives": ["2.1", "2.2"], "topics": 2, "practice": 4 }
+  },
+  "flaggedGaps": []
+}

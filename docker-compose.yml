@@ -1,0 +1,133 @@
+##############################################################################
+# Study Buddy — Docker Compose
+# ---------------------------------------------------------------------------
+# Services
+#   lms              Node/Express API (user accounts, courses, grades, certs)
+#   question-importer Document parsing microservice (PDF/DOCX → question items)
+#
+# Usage
+#   docker compose up --build          # first run
+#   docker compose up -d               # background
+#   docker compose down                # stop all
+#   docker compose logs -f lms         # tail LMS logs
+#
+# Environment
+#   Copy .env.example → .env and set secrets before production use.
+#   All env vars below fall back to safe dev defaults when the .env is absent.
+##############################################################################
+
+version: '3.9'
+
+# ── Shared network ────────────────────────────────────────────────────────────
+networks:
+  studybuddy:
+    driver: bridge
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  lms-db:
+  qimport-uploads:      # uploaded source documents (pdf/docx/image)
+  qimport-results:      # extracted images from imported documents
+
+
+services:
+
+  # ── LMS ─────────────────────────────────────────────────────────────────────
+  lms:
+    build:
+      context: .
+      dockerfile: Dockerfile.lms
+    container_name: ${COURSE_SLUG:-course}-lms
+    restart: unless-stopped
+    ports:
+      # Loopback only by default. To expose on the LAN deliberately, change this to
+      # "0.0.0.0:${LMS_PORT:-3111}:3001" (and put TLS/auth in front of it).
+      - "127.0.0.1:${LMS_PORT:-3111}:3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach host Ollama on Linux too
+    environment:
+      PORT:               3001
+      JWT_SECRET:         ${JWT_SECRET:-dev-secret-CHANGE-IN-PRODUCTION}
+      CORS_ORIGIN:        ${CORS_ORIGIN:-http://localhost:3000}
+      WEBHOOK_SECRET:     ${WEBHOOK_SECRET:-dev-webhook-secret-CHANGE-ME}
+      IMPORTER_URL:       http://question-importer:3003
+      LMS_API_KEY:        ${LMS_API_KEY:-dev-lms-api-key-CHANGE-ME}
+      # Set DATABASE_URL to a postgres:// connection string to use PostgreSQL.
+      # Leave unset to use the bundled SQLite file.
+      DATABASE_URL:       ${DATABASE_URL:-}
+      DB_PATH:            /app/db/studybuddy.db
+      CERT_PREFIX:        ${CERT_PREFIX:-SB}
+      QIMPORT_DIR:        /app/uploads/question-imports
+      OLLAMA_BASE_URL:    ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Empty = server.js built-in default model allowlist.
+      OLLAMA_ALLOWED_MODELS: ${OLLAMA_ALLOWED_MODELS:-}
+      # AI chatbot (/api/ai/*, routes/ai.js). See .env.example and docs/FOUNDRY_AI_CHATBOT_PLAN.md.
+      AI_PROVIDER:          ${AI_PROVIDER:-}
+      FOUNDRY_ENDPOINT:     ${FOUNDRY_ENDPOINT:-}
+      FOUNDRY_API_KEY:      ${FOUNDRY_API_KEY:-}
+      FOUNDRY_DEPLOYMENT:   ${FOUNDRY_DEPLOYMENT:-}
+      AI_REASONING_EFFORT:  ${AI_REASONING_EFFORT:-none}
+      AI_VERBOSITY:         ${AI_VERBOSITY:-low}
+      AI_OLLAMA_MODEL:      ${AI_OLLAMA_MODEL:-llama3.2}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-500}
+      AI_CHAT_TOKEN_BUDGET: ${AI_CHAT_TOKEN_BUDGET:-10000}
+      AI_TUTOR_TOKEN_BUDGET: ${AI_TUTOR_TOKEN_BUDGET:-4000}
+      AI_USER_DAILY_TOKENS: ${AI_USER_DAILY_TOKENS:-60000}
+      AI_SITE_DAILY_TOKENS: ${AI_SITE_DAILY_TOKENS:-500000}
+      # Sign-up: open | invite | closed (see .env.example).
+      REGISTRATION_MODE:    ${REGISTRATION_MODE:-open}
+      INVITE_CODES:         ${INVITE_CODES:-}
+      SB_OLLAMA_PROXY:      ${SB_OLLAMA_PROXY:-}
+      AI_HISTORY_TURNS:     ${AI_HISTORY_TURNS:-6}
+      AI_MAX_INPUT_CHARS:   ${AI_MAX_INPUT_CHARS:-2000}
+      AI_PRICE_IN_PER_1M:   ${AI_PRICE_IN_PER_1M:-}
+      AI_PRICE_OUT_PER_1M:  ${AI_PRICE_OUT_PER_1M:-}
+    volumes:
+      - lms-db:/app/db                        # persist SQLite across restarts
+      - qimport-results:/app/uploads/question-imports  # extracted images accessible by LMS
+    networks:
+      - studybuddy
+    depends_on:
+      question-importer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e",
+             "require('http').get('http://localhost:3001/health',r=>r.statusCode===200?process.exit(0):process.exit(1)).on('error',()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+
+  # ── Question Importer ─────────────────────────────────────────────────────────
+  # Stateless microservice: receives uploaded documents, runs the parse pipeline,
+  # and POSTs extracted question items back to the LMS via /api/admin/question-imports/:id/results
+  question-importer:
+    build:
+      context: ./question-importer
+      dockerfile: Dockerfile
+    container_name: ${COURSE_SLUG:-course}-question-importer
+    restart: unless-stopped
+    ports:
+      # Internal service: reachable from the LMS over the compose network.
+      # Bound to the loopback interface so it is not published to the LAN.
+      - "127.0.0.1:${IMPORTER_PORT:-3213}:3003"
+    environment:
+      IMPORTER_PORT:  3003
+      LMS_URL:        http://lms:3001
+      LMS_API_KEY:    ${LMS_API_KEY:-dev-lms-api-key-CHANGE-ME}
+      UPLOAD_DIR:     /tmp/qimport-uploads
+      RESULTS_DIR:    /app/results
+      MAX_FILE_MB:    ${MAX_FILE_MB:-50}
+    volumes:
+      - qimport-uploads:/tmp/qimport-uploads
+      - qimport-results:/app/results
+    networks:
+      - studybuddy
+    healthcheck:
+      test: ["CMD", "node", "-e",
+             "require('http').get('http://localhost:3003/health',r=>r.statusCode===200?process.exit(0):process.exit(1)).on('error',()=>process.exit(1))"]
+      interval: 20s
+      timeout: 8s
+      retries: 3
+      start_period: 30s
