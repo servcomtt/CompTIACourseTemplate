@@ -42,4 +42,6 @@ Do not hand-edit generated regions (`@@BEGIN/@@END`), `data-course` spans, `quiz
 - Any schema or query change must work on SQLite and PostgreSQL and update both `schema.*.sql` files.
 - Every security fix gets a test in `tests/security-regression.test.js`.
 - Never commit or deploy `content/private/` or `materials/`.
+- Sign in with GitHub (template-v9): `routes/github-auth.js`, off unless `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and
+  `PUBLIC_BASE_URL` are set; server deployments only (not GitHub Pages). See `docs/GITHUB_SIGN_IN.md`.
 - After an engine change: sample course builds, `npm test` passes, bump `templateVersion`, `--write-manifest`.

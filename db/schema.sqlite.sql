@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS users (
     settings_json   TEXT    NOT NULL DEFAULT '{}',     -- JSON string
     created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-    last_seen_at    TEXT
+    last_seen_at    TEXT,
+    github_id       TEXT                                -- GitHub numeric user id ("Continue with GitHub"); unique index created by server.js
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_email  ON users (email);

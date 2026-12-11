@@ -48,7 +48,8 @@ CREATE TABLE users (
     settings_json   JSONB       NOT NULL DEFAULT '{}',
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    last_seen_at    TIMESTAMPTZ
+    last_seen_at    TIMESTAMPTZ,
+    github_id       TEXT        UNIQUE              -- GitHub numeric user id ("Continue with GitHub")
 );
 
 CREATE INDEX idx_users_email    ON users (email);

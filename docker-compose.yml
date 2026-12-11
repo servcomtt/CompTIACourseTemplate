@@ -77,6 +77,10 @@ services:
       # Sign-up: open | invite | closed (see .env.example).
       REGISTRATION_MODE:    ${REGISTRATION_MODE:-open}
       INVITE_CODES:         ${INVITE_CODES:-}
+      # Sign in with GitHub (off unless all three are set; docs/GITHUB_SIGN_IN.md).
+      GITHUB_CLIENT_ID:     ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      PUBLIC_BASE_URL:      ${PUBLIC_BASE_URL:-}
       SB_OLLAMA_PROXY:      ${SB_OLLAMA_PROXY:-}
       AI_HISTORY_TURNS:     ${AI_HISTORY_TURNS:-6}
       AI_MAX_INPUT_CHARS:   ${AI_MAX_INPUT_CHARS:-2000}

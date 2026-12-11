@@ -68,6 +68,11 @@ if (IS_PG) {
     get: async (sql, params = []) => { const r = await pool.query(normalizeSql(sql), params); return r.rows[0]; },
     exec: (sql) => pool.query(sql)
   };
+  // Migration (template-v9): users.github_id for "Continue with GitHub" on databases
+  // created from an older schema.pg.sql. Best effort; logs and carries on.
+  pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id TEXT; '
+    + 'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users (github_id)')
+    .catch(err => console.warn('[WARN] users.github_id migration skipped:', err.message));
 } else {
   const Database = require('better-sqlite3');
   const dbPath   = process.env.DB_PATH || path.join(__dirname, 'db', 'studybuddy.db');
@@ -96,6 +101,14 @@ if (IS_PG) {
     const qbankSQL = fs.readFileSync(qbankSchemaPath, 'utf8');
     sqlite.exec(qbankSQL);
   }
+  // Migration (template-v9): users.github_id for "Continue with GitHub". Older databases
+  // were created before the column existed; CREATE TABLE IF NOT EXISTS does not add it.
+  try {
+    if (!sqlite.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'github_id')) {
+      sqlite.exec('ALTER TABLE users ADD COLUMN github_id TEXT');
+    }
+    sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users (github_id)');
+  } catch (err) { if (!/no such table/.test(err.message)) throw err; }
 }
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -268,7 +281,9 @@ const accountLockout = new AccountLockout({ maxAttempts: 5, lockoutMinutes: 15 }
 // CORS_ORIGIN may be a comma-separated list; a rejected origin is logged
 // rather than failing silently.
 app.use(cors({
-  origin: createCorsOriginHandler(CORS_ORIGIN),
+  // PUBLIC_BASE_URL (the address learners open) is always allowed: browsers send an
+  // Origin header on same-origin POSTs, e.g. the GitHub sign-in ticket exchange.
+  origin: createCorsOriginHandler([CORS_ORIGIN, publicOrigin()].filter(Boolean).join(',')),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-CSRF-Token', 'X-Request-Id'],
@@ -459,6 +474,11 @@ app.use(express.static(STUDY_SPA_DIR, {
 function now() { return new Date().toISOString(); }
 function uuid() { return uuidv4(); }
 
+/** Origin of PUBLIC_BASE_URL, or '' when unset or invalid. */
+function publicOrigin() {
+  try { return process.env.PUBLIC_BASE_URL ? new URL(process.env.PUBLIC_BASE_URL.trim()).origin : ''; } catch { return ''; }
+}
+
 function issueToken(user) {
   return jwt.sign(
     { sub: user.id, email: user.email, role: user.role },
@@ -557,7 +577,16 @@ function asyncHandler(fn) {
 
 /** GET /api/auth/registration — which sign-up policy is in force (for the sign-up form). */
 app.get('/api/auth/registration', (_req, res) => {
-  res.json({ mode: effectiveRegistrationMode() });
+  res.json({ mode: effectiveRegistrationMode(), github: !!app.locals.githubSignInEnabled });
+});
+
+// ── "Continue with GitHub" (OAuth app; off unless GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
+// and PUBLIC_BASE_URL are set). See routes/github-auth.js and docs/GITHUB_SIGN_IN.md.
+const githubLimiter = new RateLimiter({ windowMs: 900000, maxRequests: 60, message: 'Too many sign-in attempts. Try again in 15 minutes.' });
+require('./routes/github-auth').register(app, {
+  db, asyncHandler, securityLog, issueToken, uuid, now, isProduction, hmacKey: JWT_SECRET,
+  registrationMode: effectiveRegistrationMode, inviteCodeIndex, secretsEqual,
+  limiter: githubLimiter.middleware(),
 });
 
 /** POST /api/auth/register */
@@ -633,8 +662,11 @@ app.post('/api/auth/login', asyncHandler(async (req, res) => {
 
   // OWASP A07: Timing-safe — always hash-compare even if user not found
   const dummyHash = '$2a$12$LJ3m4ys3Lg7E0xEOEDr5g.0000000000000000000000000000000';
-  const hashToCompare = user ? user.password_hash : dummyHash;
-  const valid = await bcrypt.compare(password, hashToCompare);
+  // A GitHub-only account has no password (password_hash NULL): compare against the
+  // dummy hash so it fails the same way, in the same time, as a wrong password.
+  const hasHash = !!user && typeof user.password_hash === 'string' && user.password_hash.length > 0;
+  const hashToCompare = hasHash ? user.password_hash : dummyHash;
+  const valid = (await bcrypt.compare(password, hashToCompare)) && hasHash;
 
   if (!user || !valid) {
     accountLockout.recordFailure(emailLower);
@@ -694,6 +726,10 @@ app.patch('/api/auth/password', authRequired, asyncHandler(async (req, res) => {
   }
 
   const user = await db.get('SELECT password_hash FROM users WHERE id = ?', [req.user.sub]);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  if (typeof user.password_hash !== 'string' || !user.password_hash) {
+    return res.status(400).json({ error: 'This account signs in with GitHub and has no password to change.' });
+  }
   const valid = await bcrypt.compare(current_password, user.password_hash);
   if (!valid) {
     securityLog('PASSWORD_CHANGE_FAILED', { userId: req.user.sub, ip: req.ip });

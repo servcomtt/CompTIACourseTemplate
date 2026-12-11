@@ -25,7 +25,10 @@
 
   // ── Config ────────────────────────────────────────────────────────────────
 
-  const API_URL    = window.SB_API_URL   || 'http://localhost:3001';
+  // '' means same origin (index.html sets that when served over http/https); only an
+  // unset value falls back to the dev server. (Before template-v9 '' fell through to
+  // localhost:3001, so sign-in only worked on that address.)
+  const API_URL    = typeof window.SB_API_URL === 'string' ? window.SB_API_URL : 'http://localhost:3001';
   const COURSE     = window.SB_COURSE    || 'course';
   const TOKEN_KEY  = 'sb_token';
   const USER_KEY   = 'sb_user';
@@ -135,6 +138,23 @@
       if (!data) return null;
       setToken(data.token);
       setUser(data.user);
+      renderAuthUI();
+      return data.user;
+    },
+
+    /** Full-page redirect to GitHub; the server sends the browser back with #sb_gh_ticket=… */
+    startGithub(inviteCode) {
+      const q = inviteCode ? '?invite=' + encodeURIComponent(inviteCode) : '';
+      window.location.assign(API_URL + '/api/auth/github/start' + q);
+    },
+
+    /** Trades the one-time ticket from the GitHub redirect for the normal session token. */
+    async finishGithub(ticket) {
+      const data = await apiFetch('POST', '/api/auth/github/exchange', { ticket });
+      if (!data) return null;
+      setToken(data.token);
+      setUser(data.user);
+      await SbAuth.syncFromServer();
       renderAuthUI();
       return data.user;
     },
@@ -357,6 +377,17 @@
                  border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:12px">
           ${isLogin ? 'Sign In' : 'Create Account'}
         </button>
+        <div id="sb-auth-github-wrap" hidden>
+          <div aria-hidden="true" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:12px;color:var(--text-muted,#5f6368)">
+            <span style="flex:1;height:1px;background:var(--border,#e0e0e0)"></span>or<span style="flex:1;height:1px;background:var(--border,#e0e0e0)"></span>
+          </div>
+          <button id="sb-auth-github" type="button"
+            style="width:100%;padding:10px;display:flex;align-items:center;justify-content:center;gap:8px;
+                   background:#24292f;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:12px">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            Continue with GitHub
+          </button>
+        </div>
         <p style="text-align:center;font-size:12px;color:var(--text-muted,#5f6368);margin:0">
           ${isLogin
             ? `No account? <a href="#" onclick="SbUi.openAuthModal('register');return false"
@@ -372,19 +403,34 @@
       document.getElementById('sb-auth-close').onclick = closeAuthModal;
 
       // Sign-up policy: show the invite field, or explain that sign-up is closed.
-      if (!isLogin) {
-        apiFetch('GET', '/api/auth/registration').then(info => {
-          const mode = info && info.mode;
-          const wrap = document.getElementById('sb-auth-invite-wrap');
-          if (mode === 'invite' && wrap) wrap.hidden = false;
-          if (mode === 'closed') {
-            const btn = document.getElementById('sb-auth-submit');
-            const errEl = document.getElementById('sb-auth-error');
-            if (btn) btn.disabled = true;
-            if (errEl) errEl.textContent = 'Sign-up is closed. Ask the site administrator for an account.';
-          }
-        }).catch(() => { /* offline or older server: leave the form as is */ });
-      }
+      // Also shows "Continue with GitHub" when the server has it configured (the
+      // static GitHub Pages build has no server, so the button stays hidden there).
+      apiFetch('GET', '/api/auth/registration').then(info => {
+        const mode = info && info.mode;
+        const ghWrap = document.getElementById('sb-auth-github-wrap');
+        if (info && info.github === true && ghWrap && (isLogin || mode !== 'closed')) ghWrap.hidden = false;
+        if (isLogin) return;
+        const wrap = document.getElementById('sb-auth-invite-wrap');
+        if (mode === 'invite' && wrap) wrap.hidden = false;
+        if (mode === 'closed') {
+          const btn = document.getElementById('sb-auth-submit');
+          const errEl = document.getElementById('sb-auth-error');
+          if (btn) btn.disabled = true;
+          if (errEl) errEl.textContent = 'Sign-up is closed. Ask the site administrator for an account.';
+        }
+      }).catch(() => { /* offline or no server (static build): leave the form as is */ });
+
+      document.getElementById('sb-auth-github').onclick = () => {
+        const invite = document.getElementById('sb-auth-invite');
+        const inviteWrap = document.getElementById('sb-auth-invite-wrap');
+        const code = invite && inviteWrap && !inviteWrap.hidden ? invite.value.trim() : '';
+        if (inviteWrap && !inviteWrap.hidden && !code) {
+          document.getElementById('sb-auth-error').textContent = 'Enter your invite code first, then continue with GitHub.';
+          invite.focus();
+          return;
+        }
+        SbAuth.startGithub(code);
+      };
 
       panel.addEventListener('keydown', e => {
         if (e.key === 'Escape') { e.preventDefault(); closeAuthModal(); return; }
@@ -637,11 +683,47 @@
     }
   };
 
+  // ── GitHub sign-in return ─────────────────────────────────────────────────
+  // The server redirects to /#sb_gh_ticket=<ticket> or /#sb_gh_error=<code>.
+  // Read it, remove it from the address bar and history entry, then finish.
+
+  const GITHUB_ERRORS = {
+    denied: 'GitHub sign-in was cancelled.',
+    state: 'The GitHub sign-in expired or was started in another tab. Try again.',
+    no_verified_email: 'Your GitHub account needs a verified primary email address.',
+    signup_closed: 'No account uses this GitHub email, and sign-up is closed. Ask the site administrator for an account.',
+    invite_required: 'Sign-up needs an invite code. Open Register, enter the code, then continue with GitHub.',
+    linked_elsewhere: 'The account with this email is already linked to a different GitHub account.',
+    disabled: 'This account is disabled.',
+  };
+
+  async function handleGithubReturn() {
+    const hash = window.location.hash || '';
+    const m = hash.match(/^#sb_gh_(ticket|error)=([^&]*)$/);
+    if (!m) return;
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch {}
+    let message = null;
+    if (m[1] === 'ticket') {
+      try {
+        const user = await SbAuth.finishGithub(decodeURIComponent(m[2]));
+        if (!user) message = 'GitHub sign-in expired. Try again.';
+      } catch (err) { message = err.message || 'GitHub sign-in failed. Try again.'; }
+    } else {
+      message = GITHUB_ERRORS[decodeURIComponent(m[2])] || 'GitHub sign-in failed. Try again.';
+    }
+    if (message) {
+      SbUi.openAuthModal('login');
+      const errEl = document.getElementById('sb-auth-error');
+      if (errEl) errEl.textContent = message;
+    }
+  }
+
   // ── Initialise on DOM ready ───────────────────────────────────────────────
 
   function init() {
     // End-of-body load may miss DOMContentLoaded; run immediately when the document is ready.
     const boot = async () => {
+      await handleGithubReturn();
       renderAuthUI();
       patchSaveState();
       patchSaveSettings();

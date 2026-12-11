@@ -54,6 +54,7 @@ const ENGINE = [
   'docs/FOUNDRY_AI_CHATBOT_PLAN.md',
   'docs/SEARCH_PLAN.md',
   'docs/TEMPLATE.md',
+  'docs/GITHUB_SIGN_IN.md',
 ];
 // package-lock.json is not synced: each course runs `npm install` after a sync, which rewrites it from the merged package.json.
 // package.json is merged, not copied: these keys come from the template, the rest (name, description, version) stay the course's.
