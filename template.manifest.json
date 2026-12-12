@@ -1,6 +1,6 @@
 {
-  "version": "template-v9",
-  "generated": "2026-12-11",
+  "version": "template-v10",
+  "generated": "2026-12-12",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
     ".env.example": "d95679f562a7295b",
@@ -54,7 +54,7 @@
     "tests/access-control.test.js": "46e1e8aefcd958ef",
     "tests/ai-foundry.test.js": "558d7ed8fef089e9",
     "tests/ai-site-cap.test.js": "5905aacfbd186303",
-    "tests/bank-quality.test.js": "66b73a222be5b579",
+    "tests/bank-quality.test.js": "6532f72ccf956171",
     "tests/content-integrity.test.js": "1deb6248d716fff8",
     "tests/contrast.test.js": "a9c50a0be55702a2",
     "tests/github-auth.test.js": "237bcef2d05a526a",

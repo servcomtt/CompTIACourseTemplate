@@ -7,7 +7,7 @@
 // After editing, run: node scripts/build-content.js
 module.exports = {
   // Template version this course's engine files were last synced from (written by scripts/sync-template.js).
-  templateVersion: 'template-v9',
+  templateVersion: 'template-v10',
 
   // Identity
   slug: 'example',                 // lowercase; db course slug, window.SB_COURSE, docker names
@@ -47,5 +47,6 @@ module.exports = {
   contentMinimums: { topics: 2, scenarios: 2, labs: 2, flashcards: 4, quiz: 2, practiceBank: 9 },
 
   // Optional allowlists for tests/bank-quality.test.js (question numbers with intentional exceptions).
-  bankQuality: { bestAnswer: [], duplicateSentence: [], duplicateOption: [], hyphenSpace: [] },
+  // strictProvidedExplanations: true = the provided set (quiz_data_full.js) must explain every wrong option (else a CI warning).
+  bankQuality: { strictProvidedExplanations: true, bestAnswer: [], duplicateSentence: [], duplicateOption: [], hyphenSpace: [] },
 };
