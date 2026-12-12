@@ -1,5 +1,5 @@
 {
-  "version": "template-v10",
+  "version": "template-v11",
   "generated": "2026-12-12",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -30,6 +30,7 @@
     "index.html": "94edf4f47232e605",
     "middleware/security.js": "2666c5de920b52b8",
     "question-importer/Dockerfile": "b72c7245c4a74084",
+    "question-importer/package-lock.json": "6dd6fdc8c4b72d7c",
     "question-importer/package.json": "8b6a7ec26b8ee8da",
     "question-importer/parsers/docx-parser.js": "5f56480fad701b45",
     "question-importer/parsers/pdf-parser.js": "0c3dca3c555b1764",
@@ -48,7 +49,7 @@
     "scripts/perf-smoke.js": "393f7a2d1cd995c4",
     "scripts/run-tests.js": "44bf0eb25ea945cc",
     "scripts/sync-template.js": "41a7d6cb78cf2779",
-    "scripts/template-lib.js": "35ebd2fed1b7e3c1",
+    "scripts/template-lib.js": "50614fe6d3fe4d77",
     "scripts/verify-bank.js": "238263fc86084552",
     "server.js": "21237ef469beb40d",
     "tests/access-control.test.js": "46e1e8aefcd958ef",

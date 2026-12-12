@@ -18,6 +18,7 @@ const ENGINE = [
   'question-importer/tests/',
   'question-importer/Dockerfile',
   'question-importer/package.json',
+  'question-importer/package-lock.json',
   'db/schema.sqlite.sql',
   'db/schema.pg.sql',
   'db/schema.qbank.sqlite.sql',
