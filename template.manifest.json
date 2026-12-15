@@ -1,5 +1,5 @@
 {
-  "version": "template-v13",
+  "version": "template-v14",
   "generated": "2026-12-15",
   "files": {
     ".dockerignore": "ed1d12bf3d3c7d5e",
@@ -26,12 +26,12 @@
     "docs/OLLAMA_HTTPS.md": "afddddf1d81cff0e",
     "docs/PERFORMANCE_TESTING.md": "317be7dedd5700ae",
     "docs/SEARCH_PLAN.md": "506df794724cb0ab",
-    "docs/TEMPLATE.md": "9df5ea00513ef6a7",
+    "docs/TEMPLATE.md": "72b63a445942ec7b",
     "index.html": "94edf4f47232e605",
     "middleware/security.js": "ceaf41531d4e4aab",
     "question-importer/Dockerfile": "b72c7245c4a74084",
-    "question-importer/package-lock.json": "6dd6fdc8c4b72d7c",
-    "question-importer/package.json": "8b6a7ec26b8ee8da",
+    "question-importer/package-lock.json": "ea52a596a069894e",
+    "question-importer/package.json": "7079e6d54bce435f",
     "question-importer/parsers/docx-parser.js": "5f56480fad701b45",
     "question-importer/parsers/pdf-parser.js": "0c3dca3c555b1764",
     "question-importer/parsers/question-detector.js": "802e6d0fd34d18b9",
@@ -50,7 +50,7 @@
     "scripts/perf-smoke.js": "393f7a2d1cd995c4",
     "scripts/run-tests.js": "bd0829d3b43eb676",
     "scripts/sync-template.js": "7b76d061e7e69714",
-    "scripts/template-lib.js": "92225932bd55c707",
+    "scripts/template-lib.js": "c7d60d4af43b80b0",
     "scripts/verify-bank.js": "238263fc86084552",
     "server.js": "a7139da32408a15c",
     "tests/access-control.test.js": "d2d26c0ee86cea9b",
@@ -85,6 +85,7 @@
     "tests/v12-server-shutdown.test.js": "daf11baac0f75044",
     "tests/v12-spa-a11y.test.js": "483db1dea404bc77",
     "tests/v12-spa-storage.test.js": "60c16b50190e16b4",
-    "tests/v13-server-static.test.js": "2004ac211019cbf9"
+    "tests/v13-server-static.test.js": "2004ac211019cbf9",
+    "tests/v14-deps.test.js": "25cc5a08f158d23d"
   }
 }

@@ -63,7 +63,7 @@ const ENGINE = [
 // Files a sync removes from a course (template-v12). Dependabot runs in the template only: the template takes the
 // updates, then every course gets them with a sync. Dependabot PRs on course repos edit engine files and break drift.
 const RETIRED = ['.github/dependabot.yml'];
-const PACKAGE_KEYS = ['main', 'scripts', 'engines', 'dependencies', 'optionalDependencies', 'devDependencies'];
+const PACKAGE_KEYS = ['main', 'scripts', 'engines', 'dependencies', 'optionalDependencies', 'devDependencies', 'overrides'];
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
 
