@@ -32,6 +32,7 @@ const path       = require('path');
 const fs         = require('fs');
 const multer     = require('multer');
 const { Readable } = require('stream');
+const crypto     = require('crypto');
 
 // ── OWASP Security Middleware ────────────────────────────────────────────────
 const {
@@ -58,21 +59,79 @@ function normalizeSql(sql) {
   return sql.replace(/\?/g, () => `$${++i}`);
 }
 
+// token_version (template-v12): every JWT carries the user's token_version as `tv`.
+// authRequired rejects a token whose tv no longer matches, so bumping it ends every
+// session of that user. A trigger bumps it whenever role, is_active or password_hash
+// changes (API, admin tooling or a manual SQL fix alike).
+const SQLITE_TOKEN_VERSION_TRIGGER = `
+CREATE TRIGGER IF NOT EXISTS trg_users_token_version
+AFTER UPDATE OF role, is_active, password_hash ON users
+WHEN OLD.role IS NOT NEW.role OR OLD.is_active IS NOT NEW.is_active OR OLD.password_hash IS NOT NEW.password_hash
+BEGIN
+  UPDATE users SET token_version = token_version + 1 WHERE id = NEW.id;
+END;`;
+const PG_TOKEN_VERSION_MIGRATION = `
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0;
+CREATE OR REPLACE FUNCTION bump_token_version()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role
+     OR NEW.is_active IS DISTINCT FROM OLD.is_active
+     OR NEW.password_hash IS DISTINCT FROM OLD.password_hash THEN
+    NEW.token_version := COALESCE(OLD.token_version, 0) + 1;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_users_token_version ON users;
+CREATE TRIGGER trg_users_token_version
+  BEFORE UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION bump_token_version();`;
+
+// db.batch([[sql, params], ...]) runs the statements in ONE transaction (all or nothing).
+// SQLite: better-sqlite3's synchronous transaction, so no other request's statements can
+// interleave. Postgres: one pooled client with BEGIN/COMMIT.
+// db.ready resolves once startup migrations have finished (await it before listen()).
+// db.close() ends the pool / closes the SQLite file (graceful shutdown).
+let dbReady = Promise.resolve();
+
 if (IS_PG) {
   const { Pool } = require('pg');
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  // An idle client that loses its connection emits 'error' on the pool. Without a
+  // listener that is an unhandled 'error' event and the whole process exits.
+  pool.on('error', (err) => console.error('[DB] idle Postgres client error:', err.message));
   // Thin wrapper: run(sql, params) for mutations, all(sql, params) for queries
   db = {
     run: (sql, params = []) => pool.query(normalizeSql(sql), params),
     all: async (sql, params = []) => { const r = await pool.query(normalizeSql(sql), params); return r.rows; },
     get: async (sql, params = []) => { const r = await pool.query(normalizeSql(sql), params); return r.rows[0]; },
-    exec: (sql) => pool.query(sql)
+    exec: (sql) => pool.query(sql),
+    batch: async (statements) => {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        for (const [sql, params = []] of statements) await client.query(normalizeSql(sql), params);
+        await client.query('COMMIT');
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    },
+    close: () => pool.end(),
   };
-  // Migration (template-v9): users.github_id for "Continue with GitHub" on databases
-  // created from an older schema.pg.sql. Best effort; logs and carries on.
-  pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id TEXT; '
-    + 'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users (github_id)')
-    .catch(err => console.warn('[WARN] users.github_id migration skipped:', err.message));
+  // Startup migrations for databases created from an older schema.pg.sql. server.js
+  // awaits these before listening. github_id (template-v9) is best effort as before;
+  // token_version (v12) is required: without it every authenticated request fails.
+  dbReady = (async () => {
+    try {
+      await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS github_id TEXT; '
+        + 'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users (github_id)');
+    } catch (err) { console.warn('[WARN] users.github_id migration skipped:', err.message); }
+    await pool.query(PG_TOKEN_VERSION_MIGRATION);
+  })();
 } else {
   const Database = require('better-sqlite3');
   const dbPath   = process.env.DB_PATH || path.join(__dirname, 'db', 'studybuddy.db');
@@ -85,7 +144,16 @@ if (IS_PG) {
     run: (sql, params = []) => Promise.resolve(sqlite.prepare(sql).run(...params)),
     all: (sql, params = []) => Promise.resolve(sqlite.prepare(sql).all(...params)),
     get: (sql, params = []) => Promise.resolve(sqlite.prepare(sql).get(...params)),
-    exec: (sql) => { sqlite.exec(sql); return Promise.resolve(); }
+    exec: (sql) => { sqlite.exec(sql); return Promise.resolve(); },
+    batch: (statements) => {
+      try {
+        sqlite.transaction(() => {
+          for (const [sql, params = []] of statements) sqlite.prepare(sql).run(...params);
+        })();
+        return Promise.resolve();
+      } catch (err) { return Promise.reject(err); }
+    },
+    close: () => { if (sqlite.open) sqlite.close(); return Promise.resolve(); },
   };
   sqliteSyncAll = (sql, params = []) => sqlite.prepare(sql).all(...params);
 
@@ -101,13 +169,16 @@ if (IS_PG) {
     const qbankSQL = fs.readFileSync(qbankSchemaPath, 'utf8');
     sqlite.exec(qbankSQL);
   }
-  // Migration (template-v9): users.github_id for "Continue with GitHub". Older databases
-  // were created before the column existed; CREATE TABLE IF NOT EXISTS does not add it.
+  // Startup migrations. Older databases were created before these columns existed;
+  // CREATE TABLE IF NOT EXISTS does not add them.
+  //   template-v9: users.github_id for "Continue with GitHub".
+  //   template-v12: users.token_version (session revocation) and its trigger.
   try {
-    if (!sqlite.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'github_id')) {
-      sqlite.exec('ALTER TABLE users ADD COLUMN github_id TEXT');
-    }
+    const cols = sqlite.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+    if (!cols.includes('github_id')) sqlite.exec('ALTER TABLE users ADD COLUMN github_id TEXT');
     sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_github_id ON users (github_id)');
+    if (!cols.includes('token_version')) sqlite.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
+    sqlite.exec(SQLITE_TOKEN_VERSION_TRIGGER);
   } catch (err) { if (!/no such table/.test(err.message)) throw err; }
 }
 
@@ -152,7 +223,10 @@ const _qimportUpload = multer({
   limits : { fileSize: 50 * 1024 * 1024 },  // 50 MB
   fileFilter: (_req, file, cb) => {
     const ok = /\.(pdf|docx|doc|png|jpg|jpeg|tiff|bmp)$/i.test(file.originalname);
-    cb(ok ? null : new Error('Unsupported file type.'), ok);
+    if (ok) return cb(null, true);
+    const err = new Error('Unsupported file type.');
+    err.status = 400;
+    cb(err, false);
   },
 });
 
@@ -233,8 +307,10 @@ if (isProduction()) {
   const q = `SELECT email, password_hash FROM users WHERE email IN (${DEMO_SEED_EMAILS.map(() => '?').join(',')}) OR password_hash = ?`;
   const params = [...DEMO_SEED_EMAILS, DEMO_SEED_HASH];
   if (IS_PG) {
-    db.all(q, params).then(rows => failOnDemoAccounts(demoAccountsFound(rows)))
-      .catch(err => console.warn('[WARN] Demo-account check skipped:', err.message));
+    // Part of dbReady, so the server does not take traffic before the check has run.
+    dbReady = dbReady.then(() => db.all(q, params)
+      .then(rows => failOnDemoAccounts(demoAccountsFound(rows)))
+      .catch(err => console.warn('[WARN] Demo-account check skipped:', err.message)));
   } else {
     let rows = [];
     try { rows = sqliteSyncAll(q, params); } catch (err) { if (!/no such table/.test(err.message)) throw err; }
@@ -294,8 +370,13 @@ app.use(cors({
 app.use('/api/', csrfHeaderCheck());
 
 // ── OWASP A04: Body size limit (1 MB) ──────────────────────────────────────
-app.use(bodySizeLimit(1 * 1024 * 1024));
-app.use(express.json({ limit: '1mb' }));
+// The importer's results callback is the one exception: it authenticates with
+// LMS_API_KEY first and then parses its own body with a 20 MB limit (see the route).
+const IMPORTER_RESULTS_PATH = /^\/api\/admin\/question-imports\/[^/]+\/results\/?$/;
+const isImporterResults = (req) => req.method === 'POST' && IMPORTER_RESULTS_PATH.test(req.path);
+const skipForImporterResults = (mw) => (req, res, next) => (isImporterResults(req) ? next() : mw(req, res, next));
+app.use(skipForImporterResults(bodySizeLimit(1 * 1024 * 1024)));
+app.use(skipForImporterResults(express.json({ limit: '1mb' })));
 
 // ── OWASP A03: Input sanitization ───────────────────────────────────────────
 app.use(inputSanitizer());
@@ -481,7 +562,8 @@ function publicOrigin() {
 
 function issueToken(user) {
   return jwt.sign(
-    { sub: user.id, email: user.email, role: user.role },
+    // tv = users.token_version at sign-in; authRequired rejects the token once it changes.
+    { sub: user.id, email: user.email, role: user.role, tv: Number(user.token_version) || 0 },
     JWT_SECRET,
     {
       expiresIn: '4h',              // OWASP A07: shorter token lifetime
@@ -503,17 +585,49 @@ function jsonCol(val) {
   return IS_PG ? val : JSON.stringify(val);
 }
 
-// Certificate number: SB-SECURI-2026-00042
-let _certSeq = 0;
+// Certificate number: SB-SECURI-2026-00042-7K2QF9XM. The random base32 suffix makes
+// numbers unguessable, so the public verify route cannot be used to list learners.
+// Numbers issued before template-v12 have no suffix; they are looked up as stored
+// and keep verifying.
+const CERT_SUFFIX_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I
+function randomCertSuffix(len = 8) {
+  const bytes = crypto.randomBytes(len);
+  let out = '';
+  for (let i = 0; i < len; i++) out += CERT_SUFFIX_ALPHABET[bytes[i] % CERT_SUFFIX_ALPHABET.length];
+  return out;
+}
 async function nextCertNumber(courseSlug) {
   const year = new Date().getFullYear();
   const count = await db.get(
     'SELECT COUNT(*) AS n FROM completion_certificates WHERE course_id IN (SELECT id FROM courses WHERE slug = ?)',
     [courseSlug]
   );
-  _certSeq = (count ? Number(count.n ?? count.count ?? 0) : 0) + 1;
+  const seq = (count ? Number(count.n ?? count.count ?? 0) : 0) + 1;
   const slug = courseSlug.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 6);
-  return `${CERT_PREFIX}-${slug}-${year}-${String(_certSeq).padStart(5, '0')}`;
+  return `${CERT_PREFIX}-${slug}-${year}-${String(seq).padStart(5, '0')}-${randomCertSuffix()}`;
+}
+
+// ── Input helpers ─────────────────────────────────────────────────────────────
+
+/**
+ * Integer body field. undefined/null -> def. A finite number is rounded and clamped
+ * to [min, max]. Anything else (string, object, NaN) -> { error }.
+ */
+function intField(body, name, min, max, def) {
+  const v = body[name];
+  if (v === undefined || v === null) return { value: def };
+  if (typeof v !== 'number' || !Number.isFinite(v)) return { error: `${name} must be a number.` };
+  return { value: Math.min(max, Math.max(min, Math.round(v))) };
+}
+
+/** ?limit / ?offset for list routes: limit 1-200 (default defLimit), offset integer >= 0. */
+function pageParams(query, defLimit = 50) {
+  const lim = parseInt(Array.isArray(query.limit) ? query.limit[0] : query.limit, 10);
+  const off = parseInt(Array.isArray(query.offset) ? query.offset[0] : query.offset, 10);
+  return {
+    limit: Number.isFinite(lim) ? Math.min(200, Math.max(1, lim)) : defLimit,
+    offset: Number.isFinite(off) && off > 0 ? Math.min(off, 1e9) : 0,
+  };
 }
 
 // Active, unexpired enrollment for a course, by slug. Admins and instructors
@@ -535,26 +649,70 @@ async function enrolledCourse(user, courseSlug) {
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 
+// The JWT signature alone is not enough: the account must still exist and be active,
+// the token's tv must match users.token_version (bumped on password, role or
+// is_active changes), and the role used for access checks is the one in the DB now,
+// not the one in the token. Rows are cached for AUTH_USER_CACHE_MS (default 15 s,
+// max 60 s, 0 = off) so this costs at most one primary-key lookup per user per window.
+const AUTH_USER_CACHE_MS = (() => {
+  const n = parseInt(process.env.AUTH_USER_CACHE_MS ?? '', 10);
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 60_000) : 15_000;
+})();
+const _authUserCache = new Map();   // user id -> { row, at }
+async function loadAuthUser(id) {
+  if (AUTH_USER_CACHE_MS > 0) {
+    const hit = _authUserCache.get(id);
+    if (hit && Date.now() - hit.at < AUTH_USER_CACHE_MS) return hit.row;
+  }
+  const row = await db.get('SELECT id, email, role, is_active, token_version FROM users WHERE id = ?', [id]);
+  if (row && AUTH_USER_CACHE_MS > 0) {
+    if (_authUserCache.size >= 10_000) _authUserCache.clear();
+    _authUserCache.set(id, { row, at: Date.now() });
+  }
+  return row || null;
+}
+/** Drop a user's cached row after changing it in this process. */
+function forgetAuthUser(id) { _authUserCache.delete(id); }
+const isActiveRow = (u) => u.is_active === true || Number(u.is_active) === 1;
+
 function authRequired(req, res, next) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Missing or invalid Authorization header.' });
   }
+  let claims;
   try {
-    req.user = jwt.verify(header.slice(7), JWT_SECRET, {
+    claims = jwt.verify(header.slice(7), JWT_SECRET, {
       algorithms: ['HS256'],          // OWASP A02: reject 'none' and RS* alg-switching
       issuer:     'studybuddy-api',   // OWASP A02: validate issuer
       audience:   'studybuddy-app',   // OWASP A02: validate audience
     });
-    next();
   } catch (err) {
     securityLog('AUTH_FAILURE', { path: req.path, reason: err.message, ip: req.ip });
-    res.status(401).json({ error: 'Token expired or invalid.' });
+    return res.status(401).json({ error: 'Token expired or invalid.' });
   }
+  if (!claims || typeof claims.sub !== 'string' || !claims.sub) {
+    return res.status(401).json({ error: 'Token expired or invalid.' });
+  }
+  loadAuthUser(claims.sub).then((u) => {
+    // Tokens from before template-v12 carry no tv: they match version 0 only.
+    const tv = Number.isInteger(claims.tv) ? claims.tv : 0;
+    let reason = null;
+    if (!u) reason = 'user_missing';
+    else if (!isActiveRow(u)) reason = 'user_disabled';
+    else if ((Number(u.token_version) || 0) !== tv) reason = 'token_revoked';
+    if (reason) {
+      securityLog('AUTH_FAILURE', { path: req.path, reason, userId: claims.sub, ip: req.ip });
+      return res.status(401).json({ error: 'Session ended. Sign in again.' });
+    }
+    req.user = { ...claims, email: u.email, role: u.role };
+    next();
+  }, next);
 }
 
 function adminRequired(req, res, next) {
-  authRequired(req, res, () => {
+  authRequired(req, res, (err) => {
+    if (err) return next(err);
     if (req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Admin role required.' });
     }
@@ -608,6 +766,9 @@ app.post('/api/auth/register', asyncHandler(async (req, res) => {
   }
 
   if (!email || !password) return res.status(400).json({ error: 'email and password required.' });
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({ error: 'email and password must be strings.' });
+  }
 
   // OWASP A03: Validate email format
   if (!validateEmail(email)) {
@@ -637,11 +798,12 @@ app.post('/api/auth/register', asyncHandler(async (req, res) => {
     'INSERT INTO users (id, email, display_name, password_hash, role) VALUES (?, ?, ?, ?, ?)',
     [id, email.toLowerCase(), safeName, hash, 'student']
   );
-  const user  = await db.get('SELECT id, email, display_name, role FROM users WHERE id = ?', [id]);
+  const user  = await db.get('SELECT id, email, display_name, role, token_version FROM users WHERE id = ?', [id]);
   // Log which invite (by position in INVITE_CODES), never the code itself.
   securityLog('USER_REGISTERED', { userId: id, email: email.toLowerCase(), ip: req.ip,
     ...(inviteIndex >= 0 ? { invite: inviteIndex + 1 } : {}) });
-  res.status(201).json({ token: issueToken(user), user });
+  const { token_version: _tv, ...publicUser } = user;
+  res.status(201).json({ token: issueToken(user), user: publicUser });
 }));
 
 
@@ -649,11 +811,17 @@ app.post('/api/auth/register', asyncHandler(async (req, res) => {
 app.post('/api/auth/login', asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'email and password required.' });
+  if (typeof email !== 'string' || typeof password !== 'string' || email.length > 320 || password.length > 1024) {
+    return res.status(400).json({ error: 'email and password must be strings.' });
+  }
 
   const emailLower = email.toLowerCase();
+  // The lockout is per (email, client IP): failures from one address cannot lock the
+  // real user out from theirs. The per-IP authLimiter stays the main brute-force control.
+  const lockKey = `${emailLower}|${req.ip || ''}`;
 
   // OWASP A07: Check account lockout BEFORE querying DB
-  if (accountLockout.isLocked(emailLower)) {
+  if (accountLockout.isLocked(lockKey)) {
     securityLog('LOGIN_LOCKED', { email: emailLower, ip: req.ip });
     return res.status(429).json({ error: 'Account temporarily locked due to too many failed attempts. Try again later.' });
   }
@@ -669,7 +837,7 @@ app.post('/api/auth/login', asyncHandler(async (req, res) => {
   const valid = (await bcrypt.compare(password, hashToCompare)) && hasHash;
 
   if (!user || !valid) {
-    accountLockout.recordFailure(emailLower);
+    accountLockout.recordFailure(lockKey);
     securityLog('LOGIN_FAILED', { email: emailLower, ip: req.ip });
     return res.status(401).json({ error: 'Invalid credentials.' });
   }
@@ -680,7 +848,7 @@ app.post('/api/auth/login', asyncHandler(async (req, res) => {
   }
 
   // Success — clear lockout counter
-  accountLockout.reset(emailLower);
+  accountLockout.reset(lockKey);
 
   await db.run('UPDATE users SET last_seen_at = ? WHERE id = ?', [now(), user.id]);
   securityLog('LOGIN_SUCCESS', { userId: user.id, email: emailLower, ip: req.ip });
@@ -704,8 +872,15 @@ app.get('/api/auth/me', authRequired, asyncHandler(async (req, res) => {
 
 
 /** PATCH /api/auth/settings — save accessibility settings */
+const SETTINGS_MAX_BYTES = 64 * 1024;
 app.patch('/api/auth/settings', authRequired, asyncHandler(async (req, res) => {
-  const settings = req.body.settings || {};
+  const settings = req.body.settings ?? {};
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+    return res.status(400).json({ error: 'settings must be an object.' });
+  }
+  if (Buffer.byteLength(JSON.stringify(settings)) > SETTINGS_MAX_BYTES) {
+    return res.status(413).json({ error: 'settings is too large (64 KB max).' });
+  }
   await db.run(
     'UPDATE users SET settings_json = ?, updated_at = ? WHERE id = ?',
     [jsonCol(settings), now(), req.user.sub]
@@ -718,6 +893,9 @@ app.patch('/api/auth/settings', authRequired, asyncHandler(async (req, res) => {
 app.patch('/api/auth/password', authRequired, asyncHandler(async (req, res) => {
   const { current_password, new_password } = req.body;
   if (!current_password || !new_password) return res.status(400).json({ error: 'Both passwords required.' });
+  if (typeof current_password !== 'string' || typeof new_password !== 'string') {
+    return res.status(400).json({ error: 'Passwords must be strings.' });
+  }
 
   // OWASP A07: Enforce strong password policy on change
   const pwCheck = validatePassword(new_password);
@@ -738,9 +916,14 @@ app.patch('/api/auth/password', authRequired, asyncHandler(async (req, res) => {
 
   // OWASP A02: Use higher bcrypt cost factor
   const hash = await bcrypt.hash(new_password, 12);
+  // The token_version trigger bumps the version with the new hash: every session
+  // signed in before this (other devices, a stolen token) ends. The caller gets a
+  // fresh token for the new version so this session carries on.
   await db.run('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', [hash, now(), req.user.sub]);
+  forgetAuthUser(req.user.sub);
+  const fresh = await db.get('SELECT id, email, role, token_version FROM users WHERE id = ?', [req.user.sub]);
   securityLog('PASSWORD_CHANGED', { userId: req.user.sub, ip: req.ip });
-  res.json({ ok: true });
+  res.json({ ok: true, token: issueToken(fresh) });
 }));
 
 
@@ -840,6 +1023,8 @@ app.get('/api/progress/:courseSlug', authRequired, asyncHandler(async (req, res)
 }));
 
 
+const NOTES_MAX_CHARS = 50_000;
+
 /** PUT /api/progress/:courseSlug/:moduleSlug — upsert module progress */
 app.put('/api/progress/:courseSlug/:moduleSlug', authRequired, asyncHandler(async (req, res) => {
   const { courseSlug, moduleSlug } = req.params;
@@ -853,13 +1038,42 @@ app.put('/api/progress/:courseSlug/:moduleSlug', authRequired, asyncHandler(asyn
   );
   if (!module) return res.status(404).json({ error: 'Module not found.' });
 
-  const p = req.body;
+  const p = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  // Type-check and clamp every numeric field. These are the learner's place in the
+  // chapter (restored on another device); none of them decides completion or
+  // certificates, which come from server-recorded quiz attempts (see /complete).
+  const IDX_MAX = 100_000;
+  const fields = {
+    active_tab:      intField(p, 'active_tab', 0, 100, 0),
+    topic_current:   intField(p, 'topic_current', 0, IDX_MAX, 0),
+    flashcard_index: intField(p, 'flashcard_index', 0, IDX_MAX, 0),
+    quiz_index:      intField(p, 'quiz_index', 0, IDX_MAX, 0),
+    quiz_score:      intField(p, 'quiz_score', 0, 100, null),   // display only, never used for certificates
+    quiz_correct:    intField(p, 'quiz_correct', 0, IDX_MAX, 0),
+    quiz_attempted:  intField(p, 'quiz_attempted', 0, IDX_MAX, 0),
+    progress_pct:    intField(p, 'progress_pct', 0, 100, 0),
+  };
+  const bad = Object.values(fields).find(f => f.error);
+  if (bad) return res.status(400).json({ error: bad.error });
+  const v = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value]));
+  if (p.topics_seen != null && (!Array.isArray(p.topics_seen) || p.topics_seen.length > 1000
+      || !p.topics_seen.every(t => Number.isInteger(t) && t >= 0 && t <= IDX_MAX))) {
+    return res.status(400).json({ error: 'topics_seen must be an array of up to 1000 non-negative integers.' });
+  }
+  if (p.notes_text != null && typeof p.notes_text !== 'string') {
+    return res.status(400).json({ error: 'notes_text must be a string.' });
+  }
+  if (typeof p.notes_text === 'string' && p.notes_text.length > NOTES_MAX_CHARS) {
+    return res.status(413).json({ error: `notes_text is too long (${NOTES_MAX_CHARS} characters max).` });
+  }
+
   const existing = await db.get(
     'SELECT id FROM module_progress WHERE user_id = ? AND module_id = ?',
     [req.user.sub, module.id]
   );
 
   const topicsSeen = jsonCol(Array.isArray(p.topics_seen) ? p.topics_seen : []);
+  const notes = typeof p.notes_text === 'string' ? p.notes_text : null;
   const ts = now();
 
   if (existing) {
@@ -872,16 +1086,10 @@ app.put('/api/progress/:courseSlug/:moduleSlug', authRequired, asyncHandler(asyn
         last_active_at = ?, updated_at = ?
        WHERE id = ?`,
       [
-        p.active_tab      ?? 0,
-        topicsSeen,
-        p.topic_current   ?? 0,
-        p.flashcard_index ?? 0,
-        p.quiz_index      ?? 0,
-        p.quiz_score      ?? null,
-        p.quiz_correct    ?? 0,
-        p.quiz_attempted  ?? 0,
-        p.progress_pct    ?? 0,
-        p.notes_text      ?? null,
+        v.active_tab, topicsSeen, v.topic_current,
+        v.flashcard_index, v.quiz_index, v.quiz_score,
+        v.quiz_correct, v.quiz_attempted,
+        v.progress_pct, notes,
         ts, ts,
         existing.id
       ]
@@ -895,16 +1103,10 @@ app.put('/api/progress/:courseSlug/:moduleSlug', authRequired, asyncHandler(asyn
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         uuid(), req.user.sub, module.id, course.id,
-        p.active_tab      ?? 0,
-        topicsSeen,
-        p.topic_current   ?? 0,
-        p.flashcard_index ?? 0,
-        p.quiz_index      ?? 0,
-        p.quiz_score      ?? null,
-        p.quiz_correct    ?? 0,
-        p.quiz_attempted  ?? 0,
-        p.progress_pct    ?? 0,
-        p.notes_text      ?? null,
+        v.active_tab, topicsSeen, v.topic_current,
+        v.flashcard_index, v.quiz_index, v.quiz_score,
+        v.quiz_correct, v.quiz_attempted,
+        v.progress_pct, notes,
         ts, ts
       ]
     );
@@ -920,6 +1122,17 @@ app.post('/api/progress/:courseSlug/:moduleSlug/complete', authRequired, asyncHa
   const course = await enrolledCourse(req.user, courseSlug);
   const module = await db.get('SELECT id FROM modules WHERE course_id = ? AND slug = ?', [course?.id, moduleSlug]);
   if (!course || !module) return res.status(404).json({ error: 'Not found.' });
+
+  // Completion is decided here, not by the client: the learner needs a recorded
+  // quiz attempt for this module scoring at least the course passing score.
+  const passing = await coursePassingScore(course.id);
+  const best = await bestModuleScore(req.user.sub, module.id);
+  if (best == null || best < passing) {
+    return res.status(409).json({
+      error: `Pass this chapter's quiz with at least ${passing}% before completing it.`,
+      code: 'quiz_not_passed', passing_score: passing, best_score: best,
+    });
+  }
 
   const ts = now();
   await db.run(
@@ -937,12 +1150,13 @@ app.post('/api/progress/:courseSlug/:moduleSlug/complete', authRequired, asyncHa
     [req.user.sub, course.id]
   );
   let certificate = null;
-  if (doneMods.length >= allMods.length) {
+  if (allMods.length && doneMods.length >= allMods.length) {
     const existing = await db.get(
       'SELECT * FROM completion_certificates WHERE user_id = ? AND course_id = ? AND is_valid = 1',
       [req.user.sub, course.id]
     );
     if (!existing) {
+      // issueCertificate re-checks every module against the server-recorded attempts.
       certificate = await issueCertificate(req.user.sub, course.id, courseSlug);
     } else {
       certificate = existing;
@@ -1022,40 +1236,47 @@ app.post('/api/labs/attempts', authRequired, asyncHandler(async (req, res) => {
 }));
 
 
-/** PUT /api/labs/attempts/:id — submit or update an attempt */
+/**
+ * PUT /api/labs/attempts/:id — save the learner's work on an attempt.
+ * Learner fields only: answer_json and time_spent_s. status, score, passed and
+ * feedback_json are results, set only by the trusted grader (the orchestrator's
+ * POST /api/labs/webhook/complete). They are ignored here and listed in `ignored`.
+ */
+const LAB_LEARNER_FIELDS = ['answer_json', 'time_spent_s'];
+const LAB_RESULT_FIELDS = ['status', 'score', 'passed', 'feedback_json'];
 app.put('/api/labs/attempts/:id', authRequired, asyncHandler(async (req, res) => {
   const attempt = await db.get(
     'SELECT * FROM lab_attempts WHERE id = ? AND user_id = ?',
     [req.params.id, req.user.sub]
   );
   if (!attempt) return res.status(404).json({ error: 'Attempt not found.' });
-  if (attempt.status === 'submitted')
-    return res.status(409).json({ error: 'Attempt already submitted.' });
+  if (attempt.status !== 'in_progress')
+    return res.status(409).json({ error: attempt.status === 'submitted' ? 'Attempt already submitted.' : 'Attempt is closed.' });
 
-  const { status, score, passed, time_spent_s, answer_json, feedback_json } = req.body;
-  const ts = now();
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const ts = intField(body, 'time_spent_s', 0, 7 * 24 * 3600, null);
+  if (ts.error) return res.status(400).json({ error: ts.error });
+  if (body.answer_json !== undefined && Buffer.byteLength(JSON.stringify(body.answer_json ?? null)) > 256 * 1024) {
+    return res.status(413).json({ error: 'answer_json is too large.' });
+  }
+  const ignored = LAB_RESULT_FIELDS.filter(k => body[k] !== undefined);
+  if (ignored.length) {
+    securityLog('LAB_RESULT_FIELDS_IGNORED', { userId: req.user.sub, attemptId: attempt.id, fields: ignored, ip: req.ip });
+  }
   await db.run(
-    `UPDATE lab_attempts SET
-       status = ?, score = ?, passed = ?, time_spent_s = ?,
-       answer_json = ?, feedback_json = ?,
-       submitted_at = CASE WHEN ? = 'submitted' THEN ? ELSE submitted_at END
-     WHERE id = ?`,
+    'UPDATE lab_attempts SET time_spent_s = ?, answer_json = ? WHERE id = ?',
     [
-      status || attempt.status,
-      score  ?? attempt.score,
-      passed ?? attempt.passed,
-      time_spent_s ?? attempt.time_spent_s,
-      jsonCol(answer_json || parseJson(attempt.answer_json, null)),
-      jsonCol(feedback_json || parseJson(attempt.feedback_json, null)),
-      status, ts,
-      attempt.id
+      ts.value ?? attempt.time_spent_s,
+      body.answer_json !== undefined ? jsonCol(body.answer_json) : jsonCol(parseJson(attempt.answer_json, null)),
+      attempt.id,
     ]
   );
-  res.json({ ok: true });
+  res.json({ ok: true, status: attempt.status, ...(ignored.length ? { ignored } : {}) });
 }));
 
 
-/** POST /api/labs/attempts/:id/events — append to event log */
+/** POST /api/labs/attempts/:id/events — append to event log (max 100 per request, one transaction, server time) */
+const LAB_EVENTS_MAX = 100;
 app.post('/api/labs/attempts/:id/events', authRequired, asyncHandler(async (req, res) => {
   const attempt = await db.get(
     'SELECT id, lab_id FROM lab_attempts WHERE id = ? AND user_id = ?',
@@ -1064,24 +1285,35 @@ app.post('/api/labs/attempts/:id/events', authRequired, asyncHandler(async (req,
   if (!attempt) return res.status(404).json({ error: 'Attempt not found.' });
 
   const events = Array.isArray(req.body) ? req.body : [req.body];
-  for (const e of events) {
-    await db.run(
-      `INSERT INTO lab_event_log (attempt_id, user_id, lab_id, event_type, payload_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [attempt.id, req.user.sub, attempt.lab_id, e.event_type, jsonCol(e.payload || null), e.ts || now()]
-    );
+  if (events.length > LAB_EVENTS_MAX) {
+    return res.status(413).json({ error: `At most ${LAB_EVENTS_MAX} events per request.` });
   }
+  for (const e of events) {
+    if (!e || typeof e !== 'object' || Array.isArray(e)
+        || typeof e.event_type !== 'string' || !e.event_type || e.event_type.length > 64) {
+      return res.status(400).json({ error: 'Each event needs an event_type string (max 64 characters).' });
+    }
+  }
+  // created_at is always the server's clock; a client-sent `ts` is ignored.
+  const ts = now();
+  await db.batch(events.map(e => [
+    `INSERT INTO lab_event_log (attempt_id, user_id, lab_id, event_type, payload_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [attempt.id, req.user.sub, attempt.lab_id, e.event_type,
+     jsonCol(e.payload ?? null), ts],
+  ]));
   res.json({ ok: true, inserted: events.length });
 }));
 
 
 /** GET /api/labs/attempts — current user's attempt history */
 app.get('/api/labs/attempts', authRequired, asyncHandler(async (req, res) => {
-  const { activity_id, limit = 20, offset = 0 } = req.query;
+  const { activity_id } = req.query;
+  const { limit, offset } = pageParams(req.query, 20);
   const params = [req.user.sub];
   let where = 'la.user_id = ?';
-  if (activity_id) { where += ' AND l.activity_id = ?'; params.push(activity_id); }
-  params.push(Number(limit), Number(offset));
+  if (activity_id) { where += ' AND l.activity_id = ?'; params.push(String(activity_id)); }
+  params.push(limit, offset);
 
   const rows = await db.all(
     `SELECT la.id, la.attempt_number, la.status, la.score, la.passed,
@@ -1103,19 +1335,37 @@ app.get('/api/labs/attempts', authRequired, asyncHandler(async (req, res) => {
 // =============================================================================
 
 /** POST /api/quiz/attempts — record a completed quiz attempt */
+const QUIZ_TYPES = ['chapter', 'practice', 'acronym'];
+const QUIZ_MODES = ['training', 'exam'];
 app.post('/api/quiz/attempts', authRequired, asyncHandler(async (req, res) => {
-  const { course_slug, module_slug, quiz_type, mode, question_count,
-          correct_count, score, topics_filter, answer_json } = req.body;
+  const { course_slug, module_slug, quiz_type, mode, topics_filter, answer_json } = req.body;
+  if (typeof course_slug !== 'string') return res.status(400).json({ error: 'course_slug required.' });
+  if (quiz_type != null && !QUIZ_TYPES.includes(quiz_type)) {
+    return res.status(400).json({ error: `quiz_type must be one of ${QUIZ_TYPES.join(', ')}.` });
+  }
+  if (mode != null && !QUIZ_MODES.includes(mode)) {
+    return res.status(400).json({ error: `mode must be one of ${QUIZ_MODES.join(', ')}.` });
+  }
+  const qc = intField(req.body, 'question_count', 0, 1000, 0);
+  if (qc.error) return res.status(400).json({ error: qc.error });
+  const cc = intField(req.body, 'correct_count', 0, qc.value, 0);
+  if (cc.error) return res.status(400).json({ error: cc.error });
+  if (answer_json != null && Buffer.byteLength(JSON.stringify(answer_json)) > 256 * 1024) {
+    return res.status(413).json({ error: 'answer_json is too large.' });
+  }
 
   const course = await db.get('SELECT id FROM courses WHERE slug = ?', [course_slug]);
   if (!course) return res.status(404).json({ error: 'Course not found.' });
 
   let module_id = null;
   if (module_slug) {
-    const mod = await db.get('SELECT id FROM modules WHERE course_id = ? AND slug = ?', [course.id, module_slug]);
+    const mod = await db.get('SELECT id FROM modules WHERE course_id = ? AND slug = ?', [course.id, String(module_slug)]);
     module_id = mod?.id || null;
   }
 
+  // The stored score is worked out here from the counts (0-100, two decimals); a
+  // client-sent `score` is ignored. Chapter completion and certificates read it.
+  const score = qc.value > 0 ? Math.round((10000 * cc.value) / qc.value) / 100 : null;
   const id = uuid();
   await db.run(
     `INSERT INTO quiz_attempts
@@ -1125,12 +1375,12 @@ app.post('/api/quiz/attempts', authRequired, asyncHandler(async (req, res) => {
     [
       id, req.user.sub, course.id, module_id,
       quiz_type || 'chapter', mode || 'training',
-      question_count || 0, correct_count || 0, score ?? null,
+      qc.value, cc.value, score,
       jsonCol(topics_filter || null), jsonCol(answer_json || null),
       now(), now()
     ]
   );
-  res.status(201).json({ attempt_id: id });
+  res.status(201).json({ attempt_id: id, score });
 }));
 
 
@@ -1138,31 +1388,61 @@ app.post('/api/quiz/attempts', authRequired, asyncHandler(async (req, res) => {
 // CERTIFICATE ROUTES
 // =============================================================================
 
-async function issueCertificate(userId, courseId, courseSlug) {
-  const ts = now();
-  const certNum = await nextCertNumber(courseSlug);
+/** courses.passing_score (percent), or 70 when unset. */
+async function coursePassingScore(courseId) {
+  const row = await db.get('SELECT passing_score FROM courses WHERE id = ?', [courseId]);
+  const n = Number(row?.passing_score);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 70;
+}
 
-  // Calculate stats
-  const progress = await db.all(
-    'SELECT progress_pct, quiz_score FROM module_progress WHERE user_id = ? AND course_id = ?',
-    [userId, courseId]
+/** Best server-recorded quiz score (0-100) for a user on a module, or null if none. */
+async function bestModuleScore(userId, moduleId) {
+  const row = await db.get(
+    `SELECT MAX(score) AS best FROM quiz_attempts
+     WHERE user_id = ? AND module_id = ? AND question_count > 0 AND completed_at IS NOT NULL`,
+    [userId, moduleId]
   );
-  const totalMods = await db.get(
-    'SELECT COUNT(*) AS n FROM modules WHERE course_id = ? AND is_active = 1', [courseId]
-  );
-  const avgScore = progress.length
-    ? Math.round(progress.reduce((s, r) => s + (r.quiz_score || 0), 0) / progress.length)
-    : 0;
+  return row && row.best != null ? Number(row.best) : null;
+}
+
+const isUniqueViolation = (err) => !!err && (err.code === '23505' || /UNIQUE constraint failed/i.test(err.message || ''));
+
+/**
+ * Issue a certificate when every active module of the course has a recorded quiz
+ * attempt at or above the passing score. overall_score is the average of the best
+ * attempt per module. Returns null when the learner does not qualify.
+ */
+async function issueCertificate(userId, courseId, courseSlug) {
+  const mods = await db.all('SELECT id FROM modules WHERE course_id = ? AND is_active = 1', [courseId]);
+  if (!mods.length) return null;
+  const passing = await coursePassingScore(courseId);
+  const scores = [];
+  for (const m of mods) {
+    const best = await bestModuleScore(userId, m.id);
+    if (best == null || best < passing) return null;
+    scores.push(best);
+  }
+  const avgScore = Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length);
 
   const id = uuid();
-  await db.run(
-    `INSERT INTO completion_certificates
-      (id, user_id, course_id, certificate_number, overall_score,
-       modules_completed, total_modules, issued_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, userId, courseId, certNum, avgScore, progress.length, Number(totalMods?.n || totalMods?.count || 0), ts]
-  );
-  return { id, certificate_number: certNum, overall_score: avgScore, issued_at: ts };
+  const ts = now();
+  // Two completions at the same moment can draw the same sequence number; the
+  // random suffix makes that practically impossible, and a clash is retried.
+  for (let attempt = 0; ; attempt++) {
+    const certNum = await nextCertNumber(courseSlug);
+    try {
+      await db.run(
+        `INSERT INTO completion_certificates
+          (id, user_id, course_id, certificate_number, overall_score,
+           modules_completed, total_modules, issued_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, userId, courseId, certNum, avgScore, mods.length, mods.length, ts]
+      );
+      return { id, certificate_number: certNum, overall_score: avgScore, issued_at: ts };
+    } catch (err) {
+      if (!isUniqueViolation(err) || attempt >= 2) throw err;
+    }
+  }
 }
 
 
@@ -1204,11 +1484,12 @@ app.get('/api/certificates/:certNumber', asyncHandler(async (req, res) => {
 
 /** GET /api/admin/users — paginated user list */
 app.get('/api/admin/users', adminRequired, asyncHandler(async (req, res) => {
-  const { limit = 50, offset = 0, search } = req.query;
+  const { search } = req.query;
+  const { limit, offset } = pageParams(req.query, 50);
   const params = [];
   let where = '1=1';
   if (search) { where += ' AND (u.email LIKE ? OR u.display_name LIKE ?)'; params.push(`%${search}%`, `%${search}%`); }
-  params.push(Number(limit), Number(offset));
+  params.push(limit, offset);
 
   const users = await db.all(
     `SELECT u.id, u.email, u.display_name, u.role, u.is_active,
@@ -1381,13 +1662,35 @@ app.get('/health', (_req, res) => {
   res.json({ status: 'ok', ts: new Date().toISOString() });
 });
 
+/**
+ * GET /ready
+ * Readiness probe: 200 only when the database answers SELECT 1 within 2 s, else 503.
+ * Use it for load-balancer / orchestrator readiness; /health stays the liveness probe.
+ */
+app.get('/ready', async (_req, res) => {
+  let timer;
+  try {
+    await Promise.race([
+      db.get('SELECT 1 AS ok'),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), 2000); }),
+    ]);
+    res.json({ status: 'ready', ts: new Date().toISOString() });
+  } catch (err) {
+    securityLog('READINESS_FAILED', { reason: err.message });
+    res.status(503).json({ status: 'unavailable', error: 'Database not reachable.' });
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
 
 /**
  * POST /api/labs/webhook/complete
  * Called by the Lab Orchestrator when a student submits a lab exercise
  * inside a Docker container.  Verifies the shared WEBHOOK_SECRET header,
- * then records the final result in the lab_attempts table exactly as the
- * client-side PUT /api/labs/attempts/:id route does.
+ * then records the final result in the lab_attempts table. This is the only
+ * route that sets status 'submitted', score and passed: the learner's
+ * PUT /api/labs/attempts/:id accepts answer_json and time_spent_s only.
  *
  * Body (sent by orchestrator/server.js):
  *   attempt_id, user_id, activity_id,
@@ -1566,9 +1869,11 @@ app.get('/api/admin/question-imports/:id', adminRequired, asyncHandler(async (re
  * Receives parsed question items and image assets from the importer.
  * Protected by LMS_API_KEY (Bearer token) instead of user JWT.
  */
-app.post('/api/admin/question-imports/:id/results', asyncHandler(async (req, res) => {
-  // Validate service-to-service auth. Fails closed: an unset LMS_API_KEY used
-  // to skip the comparison entirely, leaving this route open to anyone.
+// Service-to-service auth for the importer callback. Runs BEFORE the body is read:
+// the route's 20 MB JSON limit is only ever spent on an authenticated caller.
+function importerAuth(req, res, next) {
+  // Fails closed: an unset LMS_API_KEY used to skip the comparison entirely,
+  // leaving this route open to anyone.
   if (!LMS_API_KEY) {
     securityLog('QUESTION_IMPORT_CALLBACK_REJECTED', {
       requestId: req.requestId,
@@ -1589,34 +1894,54 @@ app.post('/api/admin/question-imports/:id/results', asyncHandler(async (req, res
     });
     return res.status(401).json({ error: 'Invalid service API key.' });
   }
+  next();
+}
+const IMPORT_RESULTS_MAX_ITEMS = 5000;
+const IMPORT_RESULTS_MAX_ASSETS = 5000;
+const IMPORT_JOB_STATUSES = ['pending', 'processing', 'review', 'failed', 'published'];
 
+app.post('/api/admin/question-imports/:id/results',
+  importerAuth,
+  express.json({ limit: '20mb' }),
+  inputSanitizer(),
+  asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { status, items = [], image_assets = [], error_message, ocr_used, total_detected } = req.body;
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  const { status, items = [], image_assets = [], error_message, ocr_used, total_detected } = body;
+  if (!Array.isArray(items) || !Array.isArray(image_assets)) {
+    return res.status(400).json({ error: 'items and image_assets must be arrays.' });
+  }
+  if (items.length > IMPORT_RESULTS_MAX_ITEMS || image_assets.length > IMPORT_RESULTS_MAX_ASSETS) {
+    return res.status(413).json({ error: `At most ${IMPORT_RESULTS_MAX_ITEMS} items and ${IMPORT_RESULTS_MAX_ASSETS} image assets per job.` });
+  }
+  if (status != null && !IMPORT_JOB_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of ${IMPORT_JOB_STATUSES.join(', ')}.` });
+  }
+  if (items.some(q => !q || typeof q !== 'object' || typeof q.question_text !== 'string')
+      || image_assets.some(a => !a || typeof a !== 'object' || typeof a.storage_path !== 'string')) {
+    return res.status(400).json({ error: 'Each item needs question_text and each asset a storage_path (strings).' });
+  }
 
   const job = await db.get('SELECT id FROM question_import_jobs WHERE id = ?', [id]);
   if (!job) return res.status(404).json({ error: 'Import job not found.' });
 
   const ts = now();
+  const statements = [];
 
-  // Persist image assets first so items can reference them
-  const assetIdMap = {}; // index → db id
-  for (let i = 0; i < image_assets.length; i++) {
-    const a   = image_assets[i];
-    const aid = uuid();
-    await db.run(
+  // Image assets first so items can reference them
+  for (const a of image_assets) {
+    statements.push([
       `INSERT INTO question_assets
          (id, import_job_id, storage_path, original_filename, mime_type, width, height, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [aid, id, a.storage_path, a.original_filename || null,
-       a.mime_type || 'image/png', a.width || null, a.height || null, ts]
-    );
-    assetIdMap[i] = aid;
+      [uuid(), id, a.storage_path, a.original_filename || null,
+       a.mime_type || 'image/png', a.width || null, a.height || null, ts],
+    ]);
   }
 
-  // Persist question items
-  for (let i = 0; i < items.length; i++) {
-    const q = items[i];
-    await db.run(
+  // Question items
+  items.forEach((q, i) => {
+    statements.push([
       `INSERT INTO question_import_items
          (id, import_job_id, detected_question_number, question_text,
           option_json, correct_answer_json, explanation_text,
@@ -1632,24 +1957,25 @@ app.post('/api/admin/question-imports/:id/results', asyncHandler(async (req, res
        q.question_type || 'single',
        q.confidence_score ?? 0,
        q.raw_ocr_text || null,
-       ts]
-    );
-  }
+       ts],
+    ]);
+  });
 
-  // Update job
-  const errorLog = error_message ? JSON.stringify([error_message]) : null;
-  await db.run(
+  // Job status, in the same transaction: a failed insert leaves the job untouched.
+  const errorLog = error_message ? JSON.stringify([String(error_message).slice(0, 2000)]) : null;
+  statements.push([
     `UPDATE question_import_jobs
      SET status = ?, total_detected = ?, ocr_used = ?,
          error_log = ?, completed_at = ?
      WHERE id = ?`,
     [status || 'review',
-     total_detected ?? items.length,
+     Number.isFinite(total_detected) ? total_detected : items.length,
      ocr_used ? 1 : 0,
      errorLog,
-     status === 'failed' || status === 'review' ? ts : null,
-     id]
-  );
+     status === 'failed' || status === 'review' || !status ? ts : null,
+     id],
+  ]);
+  await db.batch(statements);
 
   res.json({ ok: true, items_stored: items.length, assets_stored: image_assets.length });
 }));
@@ -1812,7 +2138,8 @@ app.post('/api/admin/question-imports/:id/publish', adminRequired, asyncHandler(
  * List questions with optional filters: course_id, module_id, domain, difficulty, status, q (text search)
  */
 app.get('/api/admin/question-bank', adminRequired, asyncHandler(async (req, res) => {
-  const { course_id, module_id, domain, difficulty, status, q, limit = 50, offset = 0 } = req.query;
+  const { course_id, module_id, domain, difficulty, status, q } = req.query;
+  const { limit, offset } = pageParams(req.query, 50);
 
   let sql    = `SELECT qb.*, c.slug AS course_slug FROM question_bank qb JOIN courses c ON c.id = qb.course_id WHERE 1=1`;
   const params = [];
@@ -1837,7 +2164,7 @@ app.get('/api/admin/question-bank', adminRequired, asyncHandler(async (req, res)
   const total = await db.get(countSql, countParams);
 
   sql += ' ORDER BY qb.created_at DESC LIMIT ? OFFSET ?';
-  params.push(Number(limit), Number(offset));
+  params.push(limit, offset);
 
   const questions = await db.all(sql, params);
   questions.forEach(qrow => {
@@ -2019,9 +2346,17 @@ app.post('/api/admin/question-bank/export-js', adminRequired, asyncHandler(async
 // ERROR HANDLER  — must be registered AFTER all routes
 // =============================================================================
 
+// Unknown /api/* paths get a JSON 404, not Express's HTML page.
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, _next) => {
   const requestId = req.requestId || uuidv4();
+  // Upload errors are the client's: file too large -> 413, anything else multer
+  // rejects (too many files, unexpected field) -> 400.
+  if (err instanceof multer.MulterError) {
+    err.status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+  }
   // OWASP A09: Log full error server-side
   securityLog('SERVER_ERROR', {
     path: req.path,
@@ -2034,7 +2369,7 @@ app.use((err, req, res, _next) => {
   console.error('[ERROR]', requestId, err.message);
 
   // OWASP A05: Never leak stack traces or internal details to client
-  const status = err.status || 500;
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
   const clientMessage = status >= 500
     ? 'Internal server error.'   // Generic message for 5xx
     : (err.message || 'Request failed.');
@@ -2046,14 +2381,58 @@ app.use((err, req, res, _next) => {
 // START SERVER
 // =============================================================================
 
+/**
+ * Graceful shutdown: stop accepting connections, let in-flight requests finish
+ * (up to SHUTDOWN_GRACE_MS, default 10 s), then close the Postgres pool or SQLite
+ * file. A second signal, or the grace period running out, forces the exit.
+ */
+function installGracefulShutdown(server, { graceMs = envMs(process.env.SHUTDOWN_GRACE_MS, 10_000), exit = process.exit } = {}) {
+  let closing = false;
+  const shutdown = (signal) => {
+    if (closing) { console.warn(`[SHUTDOWN] ${signal} again: exiting now.`); return exit(1); }
+    closing = true;
+    console.log(`[SHUTDOWN] ${signal}: no new connections; waiting up to ${graceMs} ms for open requests.`);
+    const force = setTimeout(() => {
+      console.warn('[SHUTDOWN] grace period over: closing remaining connections.');
+      if (server.closeAllConnections) server.closeAllConnections();
+    }, graceMs);
+    force.unref();
+    server.close(async () => {
+      clearTimeout(force);
+      try { await db.close(); } catch (err) { console.error('[SHUTDOWN] closing the database failed:', err.message); }
+      console.log('[SHUTDOWN] done.');
+      exit(0);
+    });
+    // Keep-alive sockets with no request in flight would hold close() open.
+    if (server.closeIdleConnections) server.closeIdleConnections();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  return shutdown;
+}
+
 // Only auto-listen when run directly (not when required by tests)
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Study Buddy API running on http://localhost:${PORT}`);
-    // Never print the Postgres password: mask the userinfo part of DATABASE_URL.
-    console.log(`  Database : ${IS_PG ? String(process.env.DATABASE_URL).replace(/\/\/[^@/]*@/, '//***@') : (process.env.DB_PATH || './db/studybuddy.db')}`);
-    console.log(`  CORS     : ${CORS_ORIGIN}`);
+  // Wait for startup migrations (and, on Postgres, the production demo-account
+  // check) before taking traffic. A failed required migration stops the process.
+  dbReady.then(() => {
+    const server = app.listen(PORT, () => {
+      console.log(`Study Buddy API running on http://localhost:${PORT}`);
+      // Never print the Postgres password: mask the userinfo part of DATABASE_URL.
+      console.log(`  Database : ${IS_PG ? String(process.env.DATABASE_URL).replace(/\/\/[^@/]*@/, '//***@') : (process.env.DB_PATH || './db/studybuddy.db')}`);
+      console.log(`  CORS     : ${CORS_ORIGIN}`);
+    });
+    installGracefulShutdown(server);
+  }, (err) => {
+    console.error('[FATAL] Database migration failed:', err.message);
+    process.exit(1);
   });
 }
+
+// For tests: app.locals.dbReady (startup migrations), app.locals.closeDb,
+// app.locals.installGracefulShutdown(server, { graceMs, exit }).
+app.locals.dbReady = dbReady;
+app.locals.closeDb = () => db.close();
+app.locals.installGracefulShutdown = installGracefulShutdown;
 
 module.exports = app; // for testing

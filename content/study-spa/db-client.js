@@ -695,6 +695,7 @@
     invite_required: 'Sign-up needs an invite code. Open Register, enter the code, then continue with GitHub.',
     linked_elsewhere: 'The account with this email is already linked to a different GitHub account.',
     disabled: 'This account is disabled.',
+    password_account: 'An account with this email already exists. Sign in with your email and password.',
   };
 
   async function handleGithubReturn() {

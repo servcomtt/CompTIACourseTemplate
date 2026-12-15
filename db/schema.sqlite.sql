@@ -37,7 +37,8 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     last_seen_at    TEXT,
-    github_id       TEXT                                -- GitHub numeric user id ("Continue with GitHub"); unique index created by server.js
+    github_id       TEXT,                               -- GitHub numeric user id ("Continue with GitHub"); unique index created by server.js
+    token_version   INTEGER NOT NULL DEFAULT 0          -- in every JWT; bumped (trigger created by server.js) on role, is_active or password change
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_email  ON users (email);

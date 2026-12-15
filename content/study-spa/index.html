@@ -6,7 +6,7 @@
 <!--@@BEGIN course@@-->
 <title>Example Certification Study Buddy</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v11","chapters":["ch1","ch2"]};</script>
+<script>var COURSE = window.COURSE = {"slug":"example","name":"Example Certification","shortName":"Example+","examCode":"EX0-001","storagePrefix":"example","exam":{"maxQuestions":30,"minutes":45,"passPct":75},"ai":{"topicArea":"IT concepts"},"templateVersion":"template-v12","chapters":["ch1","ch2"]};</script>
 <style id="course-theme">body.theme-dark, body.theme-contrast { --dtext-1: #0092b8; }</style>
 <!--@@END course@@-->
 <!-- CSP for hosts that cannot set headers (GitHub Pages). frame-ancestors is not supported in meta CSP.
@@ -37,6 +37,9 @@
     --toolbar-nav-h: 60px;
     /* Text colours that stay AA (4.5:1) on white and on the 10-15% tints of their own hue. Dark and high-contrast themes put back the plain brand colours. */
     --primary-text: #1557b0; --accent-text: #1b7430; --danger-text: #c5221f; --warning-text: #7a5c00;
+    /* template-v12: text on a --primary fill (black in high contrast, where --primary is yellow); background behind quiz exhibit images
+       (stays white in every theme: exhibits are often transparent PNGs with dark text). */
+    --on-primary: #fff; --exhibit-bg: #fff;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
@@ -51,7 +54,7 @@
     padding: 24px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
   }
   #sidebar-header .book-badge {
-    background: var(--primary); color: #fff; font-size: 11px; font-weight: 700;
+    background: var(--primary); color: var(--on-primary); font-size: 11px; font-weight: 700;
     padding: 3px 10px; border-radius: 20px; display: inline-block; margin-bottom: 10px; letter-spacing: 0.5px;
   }
   #sidebar-header h1 { font-size: 17px; font-weight: 700; color: #fff; line-height: 1.3; }
@@ -98,7 +101,7 @@
   }
   #main.sidebar-hidden { margin-left: 0; }
   #topbar {
-    background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px;
+    background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 14px 24px;
     display: flex; align-items: center; gap: 14px; justify-content: space-between;
     position: sticky;
     top: calc(var(--toolbar-nav-h) + env(safe-area-inset-top, 0px));
@@ -108,10 +111,10 @@
   #topbar h2 { font-size: 18px; font-weight: 700; color: var(--text); flex: 1; }
   #topbar .topbar-actions { display: flex; gap: 10px; }
   .btn { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
-  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary { background: var(--primary); color: var(--on-primary); }
   .btn-primary:hover { background: var(--primary-dark); }
   .btn-outline { background: transparent; color: var(--primary-text); border: 1.5px solid var(--primary); }
-  .btn-outline:hover { background: var(--primary); color: #fff; }
+  .btn-outline:hover { background: var(--primary); color: var(--on-primary); }
   .btn:focus-visible,
   .bn-item:focus-visible,
   .hamburger-btn:focus-visible,
@@ -351,7 +354,7 @@
   padding: 0;
 }
 #bottom-nav .bn-item .bn-icon { font-size: 20px; line-height: 1; }
-#bottom-nav .bn-item.active { color: var(--primary); }
+#bottom-nav .bn-item.active { color: var(--primary-text); }
 #bottom-nav .bn-item:active { opacity: 0.7; }
 
 @media (max-width: 767px) {
@@ -401,7 +404,7 @@
   }
   .chapter-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
   .chapter-card .ch-header { display: flex; align-items: center; gap: 12px; }
-  .chapter-card .ch-badge { background: var(--primary); color: #fff; font-weight: 700; font-size: 13px; border-radius: 8px; padding: 4px 12px; }
+  .chapter-card .ch-badge { background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 13px; border-radius: 8px; padding: 4px 12px; }
   .chapter-card .ch-title { font-size: 15px; font-weight: 700; }
   .chapter-card .ch-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
   .chapter-card .ch-topics { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -452,7 +455,7 @@
     border-radius: var(--radius); display: flex; flex-direction: column;
     align-items: center; justify-content: center; padding: 30px; text-align: center;
   }
-  .flashcard-front { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #fff; }
+  .flashcard-front { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: var(--on-primary); }
   .flashcard-back { background: var(--card-bg); color: var(--text); transform: rotateY(180deg); box-shadow: var(--shadow); border: 2px solid var(--border); }
   .flashcard-front .hint { font-size: 11px; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
   .flashcard-front .term { font-size: 20px; font-weight: 700; }
@@ -469,7 +472,7 @@
   .quiz-options { display: flex; flex-direction: column; gap: 10px; }
   .quiz-option {
     padding: 12px 18px; border-radius: 8px; border: 2px solid var(--border);
-    cursor: pointer; font-size: 14px; transition: all 0.2s; text-align: left; background: #fff;
+    cursor: pointer; font-size: 14px; transition: all 0.2s; text-align: left; background: var(--card-bg); color: var(--text);
   }
   .quiz-option:hover { border-color: var(--primary); background: rgba(26,115,232,0.05); }
   .quiz-option.correct { border-color: var(--accent); background: rgba(52,168,83,0.1); color: var(--accent-text); font-weight: 600; }
@@ -485,7 +488,7 @@
   .ch-actions .btn-restart { background: rgba(251,188,4,0.12); color: var(--warning-text); border: 1.5px solid rgba(251,188,4,0.4); }
   .ch-actions .btn-restart:hover { background: rgba(251,188,4,0.22); }
   .ch-actions .btn-notes { background: rgba(26,115,232,0.08); color: var(--primary-text); border: 1.5px solid rgba(26,115,232,0.25); }
-  .ch-actions .btn-notes:hover { background: var(--primary); color: #fff; }
+  .ch-actions .btn-notes:hover { background: var(--primary); color: var(--on-primary); }
 
   /* NOTES PAGE */
   .notes-page-hero { background: linear-gradient(135deg, #1e2a3a 0%, #2d3f55 100%); border-radius: var(--radius); padding: 28px 36px; color: #fff; margin-bottom: 24px; display: flex; align-items: center; gap: 20px; }
@@ -508,7 +511,7 @@
   .topic-slide { display: none; animation: fadeIn 0.3s; }
   .topic-slide.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-  .topic-title { font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid rgba(26,115,232,0.2); }
+  .topic-title { font-size: 18px; font-weight: 800; color: var(--primary-text); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid rgba(26,115,232,0.2); }
   .topic-slide p { font-size: 14px; line-height: 1.85; color: var(--text); margin-bottom: 14px; }
   .topic-slide ul, .topic-slide ol { margin: 0 0 14px; padding-left: 22px; }
   .topic-slide li { font-size: 14px; line-height: 1.75; color: var(--text); margin-bottom: 6px; }
@@ -527,7 +530,7 @@
   .topic-keybox { background: rgba(26,115,232,0.06); border-left: 4px solid var(--primary); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 16px 0; font-size: 13px; line-height: 1.75; }
   .topic-keybox strong { display: block; margin-bottom: 4px; color: var(--primary-text); }
   .topic-table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); }
-  .topic-table th { background: var(--primary); color: #fff; padding: 9px 14px; text-align: left; font-weight: 700; }
+  .topic-table th { background: var(--primary); color: var(--on-primary); padding: 9px 14px; text-align: left; font-weight: 700; }
   .topic-table td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
   .topic-table tr:last-child td { border-bottom: none; }
   .topic-table tr:nth-child(even) td { background: var(--bg); }
@@ -546,12 +549,12 @@
   .scenario-item.open { border-color: var(--accent); }
   .scenario-q { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; cursor: pointer; user-select: none; transition: background 0.2s; }
   .scenario-q:hover { background: var(--bg); }
-  .scenario-num { background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .scenario-num { background: var(--primary); color: var(--on-primary); font-size: 11px; font-weight: 800; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
   .scenario-q .sq-text { flex: 1; font-size: 13.5px; line-height: 1.6; font-weight: 500; }
   .scenario-toggle-icon { font-size: 10px; color: var(--text-muted); margin-top: 4px; transition: transform 0.25s; flex-shrink: 0; }
   .scenario-item.open .scenario-toggle-icon { transform: rotate(90deg); color: var(--accent); }
   .scenario-a { display: none; padding: 14px 16px; background: rgba(52,168,83,0.06); border-top: 1px solid rgba(52,168,83,0.2); font-size: 13px; line-height: 1.75; }
-  .scenario-a .sa-label { font-weight: 800; color: var(--accent); display: block; margin-bottom: 6px; font-size: 14px; }
+  .scenario-a .sa-label { font-weight: 800; color: var(--accent-text); display: block; margin-bottom: 6px; font-size: 14px; }
   .scenario-item.open .scenario-a { display: block; }
 
   /* NOTES */
@@ -596,7 +599,7 @@
 }
 .ch-step.active .ch-step-circle {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: 0 0 0 4px rgba(26,115,232,0.18);
 }
 .ch-step.done .ch-step-circle {
@@ -727,7 +730,7 @@
   .ch-tab-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 20px; padding: 4px 0; border-bottom: 2px solid var(--border); padding-bottom: 12px; }
   .ch-tab { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; color: var(--text-muted); white-space: nowrap; }
   .ch-tab:hover { border-color: var(--primary); color: var(--primary); }
-  .ch-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 2px 8px rgba(26,115,232,0.3); }
+  .ch-tab.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: 0 2px 8px rgba(26,115,232,0.3); }
   .ch-tab-panel { display: none; }
   .ch-tab-panel.active { display: block; }
   .ch-notes-widget { background: var(--card-bg); border-radius: var(--radius); padding: 20px 24px; box-shadow: var(--shadow); margin-top: 20px; }
@@ -826,7 +829,7 @@
   .cm-zone:hover { border-color: var(--primary); }
   .cm-zone-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-bottom: 8px; }
   .cm-zone-items { display: flex; flex-direction: column; gap: 6px; }
-  .cm-card { background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; cursor: pointer; user-select: none; transition: all 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .cm-card { background: var(--card-bg); color: var(--text); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; cursor: pointer; user-select: none; transition: all 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
   .cm-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(26,115,232,0.2); transform: translateY(-1px); }
   .cm-card.cm-selected { background: rgba(26,115,232,0.12); border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); font-weight: 600; }
   .cm-card.placed { background: rgba(26,115,232,0.06); }
@@ -835,15 +838,15 @@
 
   /* Click-Order */
   .co-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .co-card { display: flex; align-items: center; gap: 12px; background: #fff; border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 14px; font-size: 13px; transition: all 0.15s; }
+  .co-card { display: flex; align-items: center; gap: 12px; background: var(--card-bg); color: var(--text); border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 14px; font-size: 13px; transition: all 0.15s; }
   .co-card:hover { border-color: var(--primary); }
   .co-card.right { background: rgba(52,168,83,0.09); border-color: var(--accent); }
   .co-card.wrong { background: rgba(234,67,53,0.07); border-color: var(--danger); }
-  .co-num { background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .co-num { background: var(--primary); color: var(--on-primary); font-size: 11px; font-weight: 800; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .co-text { flex: 1; }
   .co-btns { display: flex; gap: 4px; }
   .co-btn { background: var(--bg); border: 1.5px solid var(--border); border-radius: 6px; width: 30px; height: 30px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; padding: 0; }
-  .co-btn:hover:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .co-btn:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
   .co-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
   /* Fill-in-the-Blank */
@@ -952,17 +955,17 @@
   /* PRACTICE QUIZ */
   .pq-setup { max-width: 640px; margin: 0 auto; }
   .pq-option-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
-  .pq-topic-btn { padding: 10px 14px; border-radius: 8px; border: 2px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; font-weight: 500; text-align: left; transition: all 0.18s; }
+  .pq-topic-btn { padding: 10px 14px; border-radius: 8px; border: 2px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; text-align: left; transition: all 0.18s; }
   .pq-topic-btn:hover { border-color: var(--primary); background: rgba(26,115,232,0.05); }
   .pq-topic-btn.selected { border-color: var(--primary); background: rgba(26,115,232,0.1); color: var(--primary-text); font-weight: 700; }
   .pq-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .pq-num-input { width: 80px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; text-align: center; }
   .pq-mode-row { display: flex; gap: 10px; margin: 14px 0; }
-  .pq-mode-btn { flex: 1; padding: 11px; border-radius: 8px; border: 2px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.18s; }
+  .pq-mode-btn { flex: 1; padding: 11px; border-radius: 8px; border: 2px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600; transition: all 0.18s; }
   .pq-mode-btn:hover { border-color: var(--primary); }
   .pq-mode-btn.selected { border-color: var(--primary); background: rgba(26,115,232,0.1); color: var(--primary-text); }
   #pq-source-block .pq-mode-btn { flex: 1 1 calc(50% - 8px); }
-  .pq-src-n { font-weight: 400; opacity: 0.8; }
+  .pq-src-n { font-weight: 400; } /* template-v12: was opacity 0.8 (4.04:1 on the selected tint) */
 
   .pq-progress-bar-wrap { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
   .pq-progress-bar { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.3s; }
@@ -972,7 +975,7 @@
   .pq-question { font-size: 16px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; white-space: pre-line; overflow-wrap: anywhere; }
   .pq-ix { display:block; }
   .pq-ix-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-  .pq-ix-tab { padding:6px 14px; border:2px solid var(--border); border-radius:8px; background:#fff; cursor:pointer; font-size:13px; font-weight:600; }
+  .pq-ix-tab { padding:6px 14px; border:2px solid var(--border); border-radius:8px; background:var(--card-bg); color:var(--text); cursor:pointer; font-size:13px; font-weight:600; }
   .pq-ix-tab.active { border-color:var(--primary); background:rgba(26,115,232,0.08); }
   .pq-ix-tab.done::after { content:' ✓'; color:var(--accent); }
   .pq-ix-task { margin:10px 0 16px; }
@@ -981,17 +984,17 @@
   .pq-ix-label { flex:1 1 55%; font-size:14px; }
   .pq-ix-select { flex:1 1 35%; padding:7px; border-radius:6px; border:2px solid var(--border); font-size:13px; min-width:160px; }
   .pq-ix-bank { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-  .pq-ix-chip { padding:7px 12px; border:2px solid var(--border); border-radius:20px; background:#fff; cursor:pointer; font-size:13px; }
+  .pq-ix-chip { padding:7px 12px; border:2px solid var(--border); border-radius:20px; background:var(--card-bg); color:var(--text); cursor:pointer; font-size:13px; }
   .pq-ix-chip.picked { border-color:var(--primary); background:rgba(26,115,232,0.12); }
   .pq-ix-chip.used { opacity:.35; cursor:default; }
   .pq-ix-chip.placed { border-radius:8px; }
-  .pq-ix-slot { flex:1 1 35%; min-width:160px; padding:8px 12px; border:2px dashed var(--border); border-radius:8px; background:#fff; cursor:pointer; font-size:13px; text-align:left; }
+  .pq-ix-slot { flex:1 1 35%; min-width:160px; padding:8px 12px; border:2px dashed var(--border); border-radius:8px; background:var(--card-bg); color:var(--text); cursor:pointer; font-size:13px; text-align:left; }
   .pq-ix-slot.empty { color:var(--text-muted); }
   .pq-ix-seq { padding-left:22px; margin:6px 0; }
   .pq-ix-seq li { margin-bottom:6px; }
   .pq-ix-hint { font-size:12px; color:var(--text-muted); margin-bottom:6px; list-style:none; }
   .pq-ix-lines { display:flex; flex-direction:column; gap:2px; }
-  .pq-ix-line { font-family:Consolas,'Courier New',monospace; font-size:12.5px; text-align:left; white-space:pre; padding:4px 10px; border:1px solid var(--border); background:#f6f8fa; border-radius:4px; cursor:pointer; overflow-x:auto; }
+  .pq-ix-line { font-family:Consolas,'Courier New',monospace; font-size:12.5px; text-align:left; white-space:pre; padding:4px 10px; border:1px solid var(--border); background:#f6f8fa; color:#1f2328; border-radius:4px; cursor:pointer; overflow-x:auto; }
   .pq-ix-line.picked { border-color:var(--primary); background:rgba(26,115,232,0.14); }
   .ix-ok { border-color:var(--accent) !important; background:rgba(52,168,83,0.1) !important; }
   .ix-bad { border-color:var(--danger) !important; background:rgba(234,67,53,0.08) !important; }
@@ -1000,7 +1003,7 @@
   .pq-exhibit { font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.45; white-space: pre; overflow-x: auto; background: #f6f8fa; color: #1f2328; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin: 12px 0; max-height: 420px; overflow-y: auto; }
   .pq-multi-hint { font-size: 12px; color: var(--warning-text); font-weight: 700; margin-bottom: 12px; background: rgba(251,188,4,0.1); padding: 5px 12px; border-radius: 6px; display: inline-block; }
   .pq-options { display: flex; flex-direction: column; gap: 9px; }
-  .pq-opt { padding: 12px 18px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; font: inherit; font-size: 14px; line-height: 1.5; color: var(--text); text-align: left; background: #fff; transition: all 0.18s; display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
+  .pq-opt { padding: 12px 18px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; font: inherit; font-size: 14px; line-height: 1.5; color: var(--text); text-align: left; background: var(--card-bg); transition: all 0.18s; display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
   .pq-opt:hover:not([disabled]) { border-color: var(--primary); background: rgba(26,115,232,0.04); }
   .pq-opt.selected { border-color: var(--primary); background: rgba(26,115,232,0.08); }
   .pq-opt.correct { border-color: var(--accent); background: rgba(52,168,83,0.1); font-weight: 600; }
@@ -1062,7 +1065,8 @@
     padding: 11px 12px;
     border-radius: 10px;
     border: 2px solid var(--border);
-    background: #fff;
+    background: var(--card-bg);
+    color: var(--text);
     cursor: pointer;
     text-align: center;
     transition: all 0.2s;
@@ -1122,7 +1126,7 @@
 
   /* TERMINOLOGY */
   .term-search-wrap { position: relative; margin-bottom: 20px; }
-  .term-search { width: 100%; padding: 12px 16px 12px 42px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s; background: #fff; }
+  .term-search { width: 100%; padding: 12px 16px 12px 42px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; outline: none; transition: border-color 0.2s; background: var(--card-bg); color: var(--text); }
   .term-search:focus { border-color: var(--primary); }
   .term-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--text-muted); pointer-events: none; }
   .term-group { margin-bottom: 12px; }
@@ -1135,7 +1139,7 @@
   .term-group-header.open .tg-arrow { transform: rotate(90deg); }
   .term-group-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
   .term-group-body.open { max-height: 9999px; }
-  .term-entry { background: #fff; border-left: 3px solid transparent; margin: 2px 0; padding: 16px 20px 16px 22px; transition: border-color 0.15s; }
+  .term-entry { background: var(--card-bg); border-left: 3px solid transparent; margin: 2px 0; padding: 16px 20px 16px 22px; transition: border-color 0.15s; }
   .term-entry:hover { border-left-color: var(--primary); background: #fafcff; }
   .term-entry .te-name { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
   .term-entry .te-def { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
@@ -1179,7 +1183,7 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
   }
-  #settings-modal-header h3 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  #settings-modal-header h2 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
   #settings-close-btn {
     background: none; border: none; cursor: pointer; font-size: 20px;
     color: var(--text-muted); padding: 2px 6px; border-radius: 6px; transition: all 0.15s;
@@ -1201,12 +1205,12 @@
     color: var(--text); transition: all 0.15s; user-select: none;
   }
   .settings-pill:hover { border-color: var(--primary); color: var(--primary); }
-  .settings-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .settings-pill.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
   /* Slider row */
   .settings-slider-row { display: flex; align-items: center; gap: 12px; }
   .settings-slider-row label { font-size: 13px; color: var(--text-muted); min-width: 72px; }
   .settings-slider-row input[type=range] { flex: 1; accent-color: var(--primary); height: 4px; }
-  .settings-slider-val { font-size: 13px; font-weight: 700; color: var(--primary); min-width: 36px; text-align: right; }
+  .settings-slider-val { font-size: 13px; font-weight: 700; color: var(--primary-text); min-width: 36px; text-align: right; }
   /* Toggle row */
   .settings-toggle-row { display: flex; align-items: center; justify-content: space-between; }
   .settings-toggle-row span { font-size: 13.5px; }
@@ -1241,7 +1245,7 @@
   /* Reset row */
   .settings-reset-row { padding-top: 4px; }
   .settings-reset-btn {
-    font-size: 12.5px; color: var(--danger); background: none; border: 1.5px solid var(--danger);
+    font-size: 12.5px; color: var(--danger-text); background: none; border: 1.5px solid var(--danger);
     border-radius: 8px; padding: 6px 14px; cursor: pointer; font-weight: 600; transition: all 0.15s;
   }
   .settings-reset-btn:hover { background: var(--danger-text); color: #fff; }
@@ -1262,7 +1266,13 @@
     --border: #fff; --primary: #ffff00; --sidebar-bg: #000; --sidebar-text: #fff;
     --accent: #00ff00; --danger: #ff4444;
     --primary-text: var(--primary); --accent-text: var(--accent); --danger-text: var(--danger); --warning-text: var(--warning);
+    --on-primary: #000; --primary-dark: #e6e600;
   }
+  /* template-v12: brand blue / red text on the dark surfaces was 3.8:1 / 4.4:1; these lighter shades are about 7:1 / 6:1 on #161b22 (fills keep --primary / --danger). */
+  body.theme-dark { --primary-text: #58a6ff; --danger-text: #ff7b72; }
+  /* Native controls and scrollbars follow the theme (a <meta name="color-scheme"> would follow the OS instead and fight the chosen theme). */
+  :root { color-scheme: light; }
+  body.theme-dark, body.theme-contrast { color-scheme: dark; }
   /* Reduced motion */
   body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
     transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
@@ -1448,7 +1458,7 @@
   .qb-pill-hard   { background: #f8d7da; color: #721c24; }
   .qb-pagination  { display: flex; gap: 6px; margin-top: 16px; flex-wrap: wrap; }
   .qb-page-btn    { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; font-size: 13px; }
-  .qb-page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .qb-page-btn.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 
   .qb-empty { color: var(--text-muted); text-align: center; padding: 32px 0; font-size: 14px; }
 
@@ -1468,7 +1478,7 @@
     cursor: pointer;
     font-size: 22px; line-height: 1;
     background: linear-gradient(145deg, var(--primary), var(--primary-dark));
-    color: #fff;
+    color: var(--on-primary);
     box-shadow: 0 10px 28px rgba(26,115,232,0.38);
     display: flex; align-items: center; justify-content: center;
   }
@@ -1512,7 +1522,7 @@
   }
   .sb-ask-msg { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
   .sb-ask-msg--user { align-self: flex-end; background: rgba(26,115,232,0.12); border: 1px solid rgba(26,115,232,0.22); max-width: 92%; }
-  .sb-ask-msg--ai { align-self: flex-start; background: #fff; border: 1px solid var(--border); max-width: 100%; }
+  .sb-ask-msg--ai { align-self: flex-start; background: var(--card-bg); border: 1px solid var(--border); max-width: 100%; }
   .sb-ask-msg__who { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary); margin-bottom: 6px; }
   .sb-ask-dlg-form { padding: 14px 18px 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
   .sb-ask-dlg-form label { font-weight: 700; font-size: 13px; }
@@ -1534,7 +1544,7 @@
 
 
   /* ===== Global search ===== */
-  .gsearch-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; justify-content: center; }
+  .gsearch-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; justify-content: center; }
   .gsearch-btn:hover { border-color: var(--primary); color: var(--text); }
   .gsearch-btn kbd { font: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); }
   .gsearch-btn:focus-visible, .gsearch-close:focus-visible, #gsearch-input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
@@ -1542,7 +1552,7 @@
   .gsearch-overlay[hidden] { display: none; }
   .gsearch-dialog { width: 100%; max-width: 720px; max-height: 84vh; display: flex; flex-direction: column; background: var(--card-bg); border-radius: var(--radius); box-shadow: 0 12px 40px rgba(0,0,0,0.3); overflow: hidden; }
   .gsearch-bar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
-  #gsearch-input { flex: 1; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); }
+  #gsearch-input { flex: 1; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card-bg); color: var(--text); }
   .gsearch-close { min-height: 44px; min-width: 44px; border: none; background: transparent; font-size: 20px; color: var(--text-muted); cursor: pointer; border-radius: 10px; }
   .gsearch-close:hover { background: var(--bg); }
   #gsearch-results { overflow-y: auto; padding: 6px 8px 12px; }
@@ -1596,13 +1606,45 @@
 
   .gs-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--border); }
   .gs-chips[hidden] { display: none; }
-  .gs-chip { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: #fff; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
-  .gs-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .gs-chip { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--card-bg); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .gs-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
   .gs-chip:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+  /* ===== template-v12: accessibility, themes, print ===== */
+  .skip-link { position: absolute; left: 12px; top: -60px; z-index: 3000; background: var(--card-bg); color: var(--primary-text); border: 2px solid var(--primary); border-radius: 8px; padding: 10px 16px; font-weight: 700; text-decoration: none; }
+  .skip-link:focus { top: 12px; }
+  #content:focus, #topbar-title:focus, #pq-question-text:focus, #pq-feedback:focus { outline: none; }
+  #content:focus-visible, #topbar-title:focus-visible, #pq-question-text:focus-visible, #pq-feedback:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  [data-sb-kbd]:focus-visible, .pq-exhibit:focus-visible, .settings-swatch:focus-visible, .settings-pill:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .sb-store-notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 2500; max-width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px; align-items: center; background: var(--card-bg); color: var(--text); border: 1.5px solid var(--warning-text); border-radius: 10px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 14px; }
+  .sb-store-notice button { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 6px; min-width: 32px; min-height: 32px; cursor: pointer; font: inherit; }
+  .pq-q-img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: var(--exhibit-bg); padding: 4px; display: block; margin: 4px 0; }
+  /* CLS: the auth buttons (db-client.js) fill #sb-auth-widget after load; reserve their room so the page below does not jump. */
+  #topbar .topbar-actions { min-height: 34px; align-items: center; }
+  #sb-auth-widget:empty { min-width: 156px; min-height: 30px; }
+  /* The auth buttons carry inline colours; keep them readable in every theme. */
+  #sb-auth-widget button[onclick*="'login'"] { color: var(--primary-text) !important; border-color: var(--primary-text) !important; }
+  #sb-auth-widget button[onclick*="'register'"] { color: var(--on-primary) !important; }
+  /* High contrast: the fixed blue gradients become flat yellow with black text. */
+  body.theme-contrast .dashboard-hero, body.theme-contrast .dashboard-resume-card { background: #000; border: 2px solid var(--primary); }
+  body.theme-contrast .ch-step.done .ch-step-circle, body.theme-contrast .nb-download-btn { color: #000; }
+  /* OS "reduce motion" is honoured even before the learner opens Settings. */
+  @media (prefers-reduced-motion: reduce) {
+    body:not(.motion-ok) *, body:not(.motion-ok) *::before, body:not(.motion-ok) *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+  @media print {
+    #sidebar, #sidebar-overlay, #bottom-nav, #topbar, #sb-ask-region, .sb-ask-fab, .ch-tab-bar, .ch-tabs-toggle-row, .skip-link, .sb-store-notice, #settings-backdrop, #gsearch-overlay { display: none !important; }
+    body { display: block; background: #fff; color: #000; }
+    #main, #main.sidebar-hidden { margin: 0 !important; padding: 0 !important; }
+    .ch-tab-panel, .scenario-a { display: block !important; }
+    .card, .topic-slide, .scenario-item, .chapter-card { box-shadow: none !important; break-inside: avoid; }
+    a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
+  }
 </style>
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
+<a class="skip-link" href="#content">Skip to content</a>
 <aside id="sb-ask-region" aria-label="Study Buddy assistant" hidden>
 <button type="button" id="sb-ask-fab" class="sb-ask-fab" title="Ask Your Study Buddy" aria-label="Ask Your Study Buddy">💬</button>
 <div id="sb-ask-overlay" class="sb-ask-overlay" aria-hidden="true">
@@ -1725,7 +1767,7 @@
 <div id="settings-backdrop" onclick="closeSettingsBackdrop(event)">
   <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
     <div id="settings-modal-header">
-      <h3 id="settings-modal-title">⚙️ Settings &amp; Accessibility</h3>
+      <h2 id="settings-modal-title">⚙️ Settings &amp; Accessibility</h2>
       <button id="settings-close-btn" onclick="closeSettings()" aria-label="Close settings">✕</button>
     </div>
     <div id="settings-modal-body">
@@ -1734,10 +1776,10 @@
       <div class="settings-section">
         <div class="settings-section-title">Font Size</div>
         <div class="settings-pills" id="sz-pills">
-          <span class="settings-pill" data-sz="13" onclick="setSetting('fontSize','13')">Small</span>
-          <span class="settings-pill active" data-sz="15" onclick="setSetting('fontSize','15')">Medium</span>
-          <span class="settings-pill" data-sz="17" onclick="setSetting('fontSize','17')">Large</span>
-          <span class="settings-pill" data-sz="19" onclick="setSetting('fontSize','19')">X-Large</span>
+          <span class="settings-pill" data-sz="13" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontSize','13')">Small</span>
+          <span class="settings-pill active" data-sz="15" role="button" tabindex="0" aria-pressed="true" onclick="setSetting('fontSize','15')">Medium</span>
+          <span class="settings-pill" data-sz="17" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontSize','17')">Large</span>
+          <span class="settings-pill" data-sz="19" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontSize','19')">X-Large</span>
         </div>
       </div>
 
@@ -1745,10 +1787,10 @@
       <div class="settings-section">
         <div class="settings-section-title">Reading Font</div>
         <div class="settings-pills" id="font-pills">
-          <span class="settings-pill active" data-font="system" onclick="setSetting('fontFamily','system')">System UI</span>
-          <span class="settings-pill" data-font="serif" onclick="setSetting('fontFamily','serif')">Serif</span>
-          <span class="settings-pill" data-font="mono" onclick="setSetting('fontFamily','mono')">Monospace</span>
-          <span class="settings-pill" data-font="dyslexic" onclick="setSetting('fontFamily','dyslexic')">OpenDyslexic</span>
+          <span class="settings-pill active" data-font="system" role="button" tabindex="0" aria-pressed="true" onclick="setSetting('fontFamily','system')">System UI</span>
+          <span class="settings-pill" data-font="serif" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontFamily','serif')">Serif</span>
+          <span class="settings-pill" data-font="mono" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontFamily','mono')">Monospace</span>
+          <span class="settings-pill" data-font="dyslexic" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('fontFamily','dyslexic')">OpenDyslexic</span>
         </div>
       </div>
 
@@ -1757,7 +1799,7 @@
         <div class="settings-section-title">Line Spacing</div>
         <div class="settings-slider-row">
           <label>Spacing</label>
-          <input type="range" id="spacing-slider" min="1.3" max="2.2" step="0.1" value="1.6"
+          <input type="range" id="spacing-slider" aria-label="Line spacing" min="1.3" max="2.2" step="0.1" value="1.6"
                  oninput="setSetting('lineHeight', this.value)">
           <span class="settings-slider-val" id="spacing-val">1.6</span>
         </div>
@@ -1767,19 +1809,23 @@
       <div class="settings-section">
         <div class="settings-section-title">Color Theme</div>
         <div class="settings-swatches" id="theme-swatches">
-          <div class="settings-swatch active" data-theme="default" onclick="setSetting('theme','default')" title="Default">
+          <div class="settings-swatch active" data-theme="auto" role="button" tabindex="0" aria-pressed="true" onclick="setSetting('theme','auto')" title="Match the device's light or dark setting">
+            <div class="swatch-circle" style="background:linear-gradient(135deg,#f0f4f8 50%,#0d1117 50%)"></div>
+            <span class="swatch-label">Auto</span>
+          </div>
+          <div class="settings-swatch" data-theme="default" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('theme','default')" title="Default">
             <div class="swatch-circle" style="background:linear-gradient(135deg,#1a73e8,#f0f4f8)"></div>
             <span class="swatch-label">Default</span>
           </div>
-          <div class="settings-swatch" data-theme="dark" onclick="setSetting('theme','dark')" title="Dark Mode">
+          <div class="settings-swatch" data-theme="dark" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('theme','dark')" title="Dark Mode">
             <div class="swatch-circle" style="background:linear-gradient(135deg,#1a73e8,#0d1117)"></div>
             <span class="swatch-label">Dark</span>
           </div>
-          <div class="settings-swatch" data-theme="sepia" onclick="setSetting('theme','sepia')" title="Sepia">
+          <div class="settings-swatch" data-theme="sepia" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('theme','sepia')" title="Sepia">
             <div class="swatch-circle" style="background:linear-gradient(135deg,#c4a882,#fdf6ee)"></div>
             <span class="swatch-label">Sepia</span>
           </div>
-          <div class="settings-swatch" data-theme="contrast" onclick="setSetting('theme','contrast')" title="High Contrast">
+          <div class="settings-swatch" data-theme="contrast" role="button" tabindex="0" aria-pressed="false" onclick="setSetting('theme','contrast')" title="High Contrast">
             <div class="swatch-circle" style="background:linear-gradient(135deg,#fff 50%,#000 50%)"></div>
             <span class="swatch-label">Contrast</span>
           </div>
@@ -1792,21 +1838,21 @@
         <div class="settings-toggle-row">
           <span>Reduce Motion (disable animations)</span>
           <label class="settings-toggle">
-            <input type="checkbox" id="tog-motion" onchange="setSetting('reduceMotion', this.checked ? '1' : '0')">
+            <input type="checkbox" id="tog-motion" aria-label="Reduce motion" onchange="setSetting('reduceMotion', this.checked ? '1' : '0')">
             <span class="tog-track"></span>
           </label>
         </div>
         <div class="settings-toggle-row">
           <span>Bold Reading Text</span>
           <label class="settings-toggle">
-            <input type="checkbox" id="tog-bold" onchange="setSetting('boldText', this.checked ? '1' : '0')">
+            <input type="checkbox" id="tog-bold" aria-label="Bold reading text" onchange="setSetting('boldText', this.checked ? '1' : '0')">
             <span class="tog-track"></span>
           </label>
         </div>
         <div class="settings-toggle-row">
           <span>Underline Links</span>
           <label class="settings-toggle">
-            <input type="checkbox" id="tog-links" onchange="setSetting('underlineLinks', this.checked ? '1' : '0')">
+            <input type="checkbox" id="tog-links" aria-label="Underline links" onchange="setSetting('underlineLinks', this.checked ? '1' : '0')">
             <span class="tog-track"></span>
           </label>
         </div>
@@ -1839,9 +1885,10 @@
   </nav>
   <header id="topbar">
     <button class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()" title="Toggle navigation">☰</button>
-    <h2 id="topbar-title">Dashboard</h2>
+    <h2 id="topbar-title" tabindex="-1">Dashboard</h2>
     <button type="button" id="gsearch-btn" class="gsearch-btn" aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="/ Control+K" aria-label="Search lessons, terms, flashcards and questions"><span aria-hidden="true">🔍</span><span class="gsearch-label">Search</span><kbd aria-hidden="true">/</kbd></button>
     <div class="topbar-actions">
+      <div id="sb-auth-widget" style="display:flex;align-items:center;gap:8px;margin-left:8px;flex-shrink:0"></div>
       <button class="btn btn-outline" onclick="resetProgress()">Reset Progress</button>
       <button class="btn btn-primary" onclick="showPage('ch1', null)">Start Studying ▶</button>
     </div>
@@ -1968,7 +2015,7 @@
         <div class="pq-meta">
           <span id="pq-q-counter">Question 1 of 90</span>
           <span id="pq-score-wrap">Score: <strong id="pq-live-score">0 / 0</strong></span>
-          <span id="pq-timer-wrap" class="pq-timer-wrap">⏱ <span id="pq-timer">0:00</span></span>
+          <span id="pq-timer-wrap" class="pq-timer-wrap"><span aria-hidden="true">⏱</span> <span id="pq-timer" role="timer" aria-label="Quiz time">0:00</span><span id="pq-timer-sr" class="gs-sr-only" role="status"></span></span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <span id="pq-mode-pill" class="pq-mode-pill training">📚 Training</span>
             <button type="button" class="btn btn-outline" style="font-size:11px;padding:4px 10px" id="pq-sb-btn" onclick="sbAskOpenStudyBuddy()" title="Open Ask Your Study Buddy">Study Buddy</button>
@@ -1981,12 +2028,12 @@
         </details>
         <div class="card">
           <span class="pq-topic-tag" id="pq-topic-tag"></span>
-          <div class="pq-question" id="pq-question-text"></div>
+          <div class="pq-question" id="pq-question-text" tabindex="-1"></div>
           <div id="pq-images" style="display:none;margin:12px 0"></div>
           <pre id="pq-exhibit" class="pq-exhibit" style="display:none" aria-label="Exhibit"></pre>
           <div id="pq-multi-hint" class="pq-multi-hint" style="display:none"></div>
           <div class="pq-options" id="pq-options"></div>
-          <div class="pq-feedback" id="pq-feedback"></div>
+          <div class="pq-feedback" id="pq-feedback" role="status" aria-live="polite" tabindex="-1"></div>
           <!-- Explanation (training mode only) -->
           <div class="pq-explanation" id="pq-explanation">
             <div class="pq-exp-correct" id="pq-exp-correct">
@@ -2619,11 +2666,15 @@
   <!-- ═══════════════════════════════════════════════════════════
 </div><!-- /main -->
 
-<script src="quiz_data.js"></script>
-<script src="question_images.js"></script>
-<script src="explanations.js"></script>
-<script src="quiz_data_full.js"></script><!-- full question bank (appends to QUIZ_BANK/EXPLANATIONS); a load failure is harmless, the base bank still works -->
-<script src="labs.js?v=24"></script>
+<!-- Data scripts carry ?v=<content hash> (scripts/build-content.js) so a deploy never mixes a new page with a cached old bank.
+     quiz_data_full.js is the full question bank (appends to QUIZ_BANK/EXPLANATIONS); a load failure is harmless. -->
+<!--@@BEGIN dataScripts@@-->
+<script src="quiz_data.js?v=1b48bb1fed"></script>
+<script src="question_images.js?v=278ec0d0a4"></script>
+<script src="explanations.js?v=1b46d5aa73"></script>
+<script src="quiz_data_full.js?v=d293e48684"></script>
+<script src="labs.js?v=e859a50b5a"></script>
+<!--@@END dataScripts@@-->
 <script>
 // ===== ACRONYMS DATA =====
 /*@@BEGIN acronymsList@@*/
@@ -2854,24 +2905,98 @@ const quizzes = {
 };
 /*@@END quizzes@@*/
 
-// ===== STATE =====
-let state = JSON.parse(localStorage.getItem(COURSE.storagePrefix + '_state') || '{}');
-if (!state.progress) state.progress = {};
-if (!state.notes) state.notes = {};
-if (!state.fcIndex) state.fcIndex = {};
-if (!state.quizIndex) state.quizIndex = {};
-if (!state.quizAnswered) state.quizAnswered = {};
-if (!state.topicsSeen) state.topicsSeen = {};
-if (!state.topicCurrent) state.topicCurrent = {};
-if (!state.chTab) state.chTab = {};
-if (state.lastLearnCh === undefined) state.lastLearnCh = null;
-if (!state.quizScore) state.quizScore = {};
-if (!state.quizCorrect) state.quizCorrect = {};
-if (!state.quizAttempted) state.quizAttempted = {};
-if (!state.quizPerAnswer) state.quizPerAnswer = {};
-if (!state.completed) state.completed = [];
+/* V12-STORE-BEGIN (pure helpers, no DOM; sliced out and tested by tests/v12-spa-storage.test.js) */
+/** Safe storage (template-v12). getStorage() returns window.localStorage (it may throw: blocked storage, sandboxed iframe).
+ *  Reads and writes never throw. When storage is unavailable, values live in an in-memory Map for this visit.
+ *  get(key, def) parses JSON; a value that does not parse returns def and the raw text is kept under `<key>_corrupt`.
+ *  set(key, value) returns true when the value was persisted; on failure lastError holds the error (isQuota tells a full store). */
+function sbCreateStore(getStorage) {
+  const mem = new Map();
+  let ls = null;
+  try { ls = getStorage(); const k = '__sb_probe__'; ls.setItem(k, '1'); ls.removeItem(k); } catch (e) { ls = null; }
+  const store = {
+    available: !!ls,
+    lastError: null,
+    getRaw(key) {
+      if (ls) { try { const v = ls.getItem(key); if (v !== null) return v; } catch (e) { /* fall back to memory */ } }
+      return mem.has(key) ? mem.get(key) : null;
+    },
+    setRaw(key, text) {
+      text = String(text);
+      store.lastError = null;
+      if (ls) {
+        try { ls.setItem(key, text); mem.delete(key); return true; } catch (e) { store.lastError = e; }
+      } else store.lastError = new Error('storage unavailable');
+      mem.set(key, text);
+      return false;
+    },
+    get(key, def) {
+      const raw = store.getRaw(key);
+      if (raw === null || raw === undefined) return def;
+      try { return JSON.parse(raw); } catch (e) { store.setRaw(key + '_corrupt', raw); return def; }
+    },
+    set(key, value) { return store.setRaw(key, JSON.stringify(value)); },
+    remove(key) { mem.delete(key); if (ls) { try { ls.removeItem(key); } catch (e) { /* ignore */ } } },
+    isQuota(e) { return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014); },
+  };
+  return store;
+}
+/** Saved progress with every key the engine reads filled in. Used at load and by Reset Progress. */
+function normalizeState(s) {
+  s = (s && typeof s === 'object' && !Array.isArray(s)) ? s : {};
+  for (const k of ['progress', 'notes', 'fcIndex', 'quizIndex', 'quizAnswered', 'topicsSeen', 'topicCurrent', 'chTab', 'quizScore', 'quizCorrect', 'quizAttempted', 'quizPerAnswer']) {
+    if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+  }
+  if (s.lastLearnCh === undefined) s.lastLearnCh = null;
+  if (!Array.isArray(s.completed)) s.completed = [];
+  return s;
+}
+/** Storage full: drop the per-answer history (scores are kept). Returns true when something was removed. */
+function sbPruneState(s) {
+  if (!s || !s.quizPerAnswer || !Object.keys(s.quizPerAnswer).length) return false;
+  s.quizPerAnswer = {};
+  return true;
+}
+/* V12-STORE-END */
+const sbStore = sbCreateStore(() => window.localStorage);
+/** One-time, non-blocking notice (role=status) at the bottom of the page. */
+const sbNoticeShown = new Set();
+function sbNotice(id, text) {
+  if (sbNoticeShown.has(id)) return;
+  sbNoticeShown.add(id);
+  const show = () => {
+    let box = document.getElementById('sb-store-notice');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'sb-store-notice'; box.className = 'sb-store-notice'; box.setAttribute('role', 'status');
+      const msg = document.createElement('span'); msg.className = 'sb-store-notice-text';
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Dismiss'); x.onclick = () => box.remove();
+      box.append(msg, x); (document.getElementById('content') || document.body).appendChild(box);
+    }
+    box.querySelector('.sb-store-notice-text').textContent = text;
+  };
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+}
 
-function saveState() { localStorage.setItem(COURSE.storagePrefix + '_state', JSON.stringify(state)); }
+// ===== STATE =====
+// template-v12: was `let state = JSON.parse(localStorage.getItem(COURSE.storagePrefix + '_state') || '{}')`, which threw when
+// storage was blocked or the saved value was corrupt (the rest of the engine then never ran).
+let state = normalizeState(sbStore.get(COURSE.storagePrefix + '_state', {}));
+if (!sbStore.available) sbNotice('unavailable', "Progress can't be saved in this browser.");
+
+function saveState() {
+  const key = COURSE.storagePrefix + '_state';
+  if (sbStore.set(key, state)) return true;
+  if (sbStore.isQuota(sbStore.lastError)) {
+    if (sbPruneState(state) && sbStore.set(key, state)) {
+      sbNotice('quota-pruned', 'Browser storage is full: older per-question quiz history was cleared so your progress could be saved.');
+      return true;
+    }
+    sbNotice('quota', "Browser storage is full: your latest progress couldn't be saved. Free some space for this site, then continue.");
+  } else {
+    sbNotice('unavailable', "Progress can't be saved in this browser.");
+  }
+  return false;
+}
 
 // ===== TERMINOLOGY DATA =====
 /*@@BEGIN termGroups@@*/
@@ -4127,7 +4252,7 @@ function toggleSidebar() {
     sidebar.classList.toggle('collapsed', !isCollapsed);
     main.classList.toggle('sidebar-hidden', !isCollapsed);
     if (btn) btn.textContent = isCollapsed ? '☰' : '✕';
-    try { localStorage.setItem('sidebarCollapsed', isCollapsed ? 'false' : 'true'); } catch(e) {}
+    sbStore.setRaw('sidebarCollapsed', isCollapsed ? 'false' : 'true');
   }
 }
 
@@ -4138,8 +4263,8 @@ const SETTINGS_DEFAULTS = {
   fontSize:      '15',
   fontFamily:    'system',
   lineHeight:    '1.6',
-  theme:         'default',
-  reduceMotion:  '0',
+  theme:         'auto', // template-v12: 'auto' follows the OS light/dark preference until the learner picks a theme
+  reduceMotion:  'auto', // 'auto' follows the OS reduced-motion preference; '1' / '0' once the learner sets the toggle
   boldText:      '0',
   underlineLinks:'0'
 };
@@ -4152,11 +4277,21 @@ const FONT_MAP = {
 };
 
 function loadSettings() {
-  try { return Object.assign({}, SETTINGS_DEFAULTS, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); }
-  catch(e) { return Object.assign({}, SETTINGS_DEFAULTS); }
+  const saved = sbStore.get(SETTINGS_KEY, {});
+  return Object.assign({}, SETTINGS_DEFAULTS, (saved && typeof saved === 'object') ? saved : {});
 }
 function saveSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch(e) {}
+  sbStore.set(SETTINGS_KEY, s);
+}
+/** OS preference (prefers-color-scheme / prefers-reduced-motion); false when matchMedia is missing. */
+function sbPrefers(query) {
+  try { return !!(window.matchMedia && window.matchMedia(query).matches); } catch (e) { return false; }
+}
+/** The theme and motion actually applied: 'auto' resolves from the OS preferences. */
+function sbEffectiveSettings(s) {
+  const theme = s.theme === 'auto' ? (sbPrefers('(prefers-color-scheme: dark)') ? 'dark' : 'default') : (s.theme || 'default');
+  const reduceMotion = s.reduceMotion === 'auto' ? sbPrefers('(prefers-reduced-motion: reduce)') : s.reduceMotion === '1';
+  return { theme, reduceMotion };
 }
 
 function applySettings(s) {
@@ -4167,11 +4302,13 @@ function applySettings(s) {
   body.style.fontFamily = FONT_MAP[s.fontFamily] || FONT_MAP.system;
   // Line height (only on reading content, not entire body to avoid UI breakage)
   document.documentElement.style.setProperty('--reading-lh', s.lineHeight);
-  // Theme
+  // Theme ('auto' follows the OS)
+  const eff = sbEffectiveSettings(s);
   body.classList.remove('theme-dark', 'theme-sepia', 'theme-contrast');
-  if (s.theme !== 'default') body.classList.add('theme-' + s.theme);
-  // Reduce motion
-  body.classList.toggle('reduce-motion', s.reduceMotion === '1');
+  if (eff.theme !== 'default') body.classList.add('theme-' + eff.theme);
+  // Reduce motion ('auto' follows the OS; an explicit "off" also lifts the CSS @media fallback)
+  body.classList.toggle('reduce-motion', eff.reduceMotion);
+  body.classList.toggle('motion-ok', s.reduceMotion === '0');
   // Bold text
   body.classList.toggle('bold-text', s.boldText === '1');
   // Underline links
@@ -4180,14 +4317,12 @@ function applySettings(s) {
 
 function syncSettingsUI(s) {
   // Font size pills
-  document.querySelectorAll('#sz-pills .settings-pill').forEach(p =>
-    p.classList.toggle('active', p.dataset.sz === s.fontSize));
+  const mark = (p, on) => { p.classList.toggle('active', on); p.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+  document.querySelectorAll('#sz-pills .settings-pill').forEach(p => mark(p, p.dataset.sz === s.fontSize));
   // Font family pills
-  document.querySelectorAll('#font-pills .settings-pill').forEach(p =>
-    p.classList.toggle('active', p.dataset.font === s.fontFamily));
+  document.querySelectorAll('#font-pills .settings-pill').forEach(p => mark(p, p.dataset.font === s.fontFamily));
   // Theme swatches
-  document.querySelectorAll('#theme-swatches .settings-swatch').forEach(p =>
-    p.classList.toggle('active', p.dataset.theme === s.theme));
+  document.querySelectorAll('#theme-swatches .settings-swatch').forEach(p => mark(p, p.dataset.theme === s.theme));
   // Spacing slider
   const slider = document.getElementById('spacing-slider');
   const sliderVal = document.getElementById('spacing-val');
@@ -4197,7 +4332,7 @@ function syncSettingsUI(s) {
   const togMotion = document.getElementById('tog-motion');
   const togBold   = document.getElementById('tog-bold');
   const togLinks  = document.getElementById('tog-links');
-  if (togMotion) togMotion.checked = s.reduceMotion === '1';
+  if (togMotion) togMotion.checked = sbEffectiveSettings(s).reduceMotion;
   if (togBold)   togBold.checked   = s.boldText     === '1';
   if (togLinks)  togLinks.checked  = s.underlineLinks === '1';
 }
@@ -4237,6 +4372,105 @@ function resetSettings() {
   applySettings(SETTINGS_DEFAULTS);
   syncSettingsUI(SETTINGS_DEFAULTS);
 }
+// template-v12: 'auto' theme / motion follow live OS changes.
+['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)'].forEach(q => {
+  try {
+    const m = window.matchMedia && window.matchMedia(q);
+    if (!m) return;
+    const f = () => { const s = loadSettings(); applySettings(s); syncSettingsUI(s); };
+    if (m.addEventListener) m.addEventListener('change', f); else if (m.addListener) m.addListener(f);
+  } catch (e) { /* no matchMedia: keep the saved settings */ }
+});
+
+/* ===== KEYBOARD ACCESS FOR CLICKABLE DIV/SPAN CONTROLS (template-v12) =====
+ * Lesson markup (scenarios, flashcards, accordions, chapter cards...) is generated from course content and uses onclick on
+ * <div>/<span>. sbA11yEnhance gives each one role=button + tabindex=0 (data-sb-kbd marks it), one delegated keydown handler
+ * activates it with Enter or Space, and sbA11ySync mirrors its open/flipped/selected state into aria-expanded / aria-pressed.
+ * A MutationObserver enhances controls that are rendered later (term groups, remediation cards, quiz review toggles). */
+const SB_KBD_CONTROLS = [
+  { sel: '.scenario-q', expanded: el => !!(el.closest('.scenario-item') && el.closest('.scenario-item').classList.contains('open')) },
+  { sel: '.accordion-header', expanded: el => el.classList.contains('open') },
+  { sel: '.term-group-header', expanded: el => el.classList.contains('open') },
+  { sel: '.pq-review-toggle', expanded: el => !!(el.nextElementSibling && el.nextElementSibling.classList.contains('show')) },
+  { sel: '.flashcard-wrap', pressed: el => !!(el.querySelector('.flashcard.flipped')), label: 'Flashcard: press Enter or Space to flip' },
+  { sel: '.chapter-card .ch-title' }, // activates the card (the card's own buttons stay separate controls)
+  { sel: '.next-step-card' },
+  { sel: '.topic-dot', pressed: el => el.classList.contains('active') },
+  { sel: '.settings-swatch', pressed: el => el.classList.contains('active') },
+  { sel: '.settings-pill', pressed: el => el.classList.contains('active') },
+  { sel: '.qb-job-card' },
+  { sel: '.qb-review-item', pressed: el => el.classList.contains('selected') },
+];
+const SB_KBD_SELECTOR = SB_KBD_CONTROLS.map(c => c.sel).join(', ');
+function sbA11ySync(root) {
+  root = root || document;
+  SB_KBD_CONTROLS.forEach(c => {
+    if (!c.expanded && !c.pressed) return;
+    root.querySelectorAll(c.sel).forEach(el => {
+      if (c.expanded) el.setAttribute('aria-expanded', c.expanded(el) ? 'true' : 'false');
+      if (c.pressed) el.setAttribute('aria-pressed', c.pressed(el) ? 'true' : 'false');
+      if (c.sel === '.flashcard-wrap') {
+        const flipped = c.pressed(el), front = el.querySelector('.flashcard-front'), back = el.querySelector('.flashcard-back');
+        if (front) front.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+        if (back) back.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+      }
+    });
+  });
+}
+function sbA11yEnhance(root) {
+  root = root || document;
+  SB_KBD_CONTROLS.forEach(c => {
+    root.querySelectorAll(c.sel).forEach(el => {
+      if (el.hasAttribute('data-sb-kbd')) return;
+      el.setAttribute('data-sb-kbd', '');
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+      if (c.label && !el.hasAttribute('aria-label')) el.setAttribute('aria-describedby', sbA11yHintId(c.label));
+      if (c.sel === '.topic-dot' && !el.hasAttribute('aria-label') && el.title) el.setAttribute('aria-label', el.title);
+    });
+  });
+  // Scrollable code/exhibit regions must be reachable by keyboard (axe scrollable-region-focusable).
+  root.querySelectorAll('pre.pq-exhibit, #pq-exhibit').forEach(el => {
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Exhibit');
+  });
+  sbA11ySync(root);
+}
+/** A hidden description shared by controls with the same hint (for example "press Enter or Space to flip"). */
+function sbA11yHintId(text) {
+  const id = 'sb-hint-' + text.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 40);
+  if (!document.getElementById(id)) {
+    const s = document.createElement('span'); s.id = id; s.className = 'gs-sr-only'; s.textContent = text; (document.getElementById('content') || document.body).appendChild(s);
+  }
+  return id;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+  const el = e.target;
+  if (!el || !el.matches || !el.hasAttribute('data-sb-kbd') || e.altKey || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  el.click();
+});
+// After any click (mouse or the keydown above) the inline handlers have run: mirror the new state into ARIA.
+document.addEventListener('click', () => { setTimeout(() => sbA11ySync(), 0); });
+(function sbA11yObserve() {
+  let queued = false;
+  const run = () => { queued = false; sbA11yEnhance(document); };
+  const start = () => {
+    run();
+    try { new MutationObserver(muts => { if (queued || !muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) return; queued = true; setTimeout(run, 0); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* old browser: static markup is still enhanced */ }
+    const skip = document.querySelector('.skip-link');
+    if (skip) skip.addEventListener('click', ev => {
+      const main = document.getElementById('content');
+      if (!main) return;
+      ev.preventDefault(); // the URL fragment would re-route the app (popstate)
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 
 // Keyboard ESC closes settings
 document.addEventListener('keydown', e => {
@@ -4333,6 +4567,15 @@ window.addEventListener('popstate', () => {
   applyRouteFromUrl();
 });
 
+/** template-v12: false until the first route is applied, so the initial page load does not move focus. */
+let sbRouteReady = false;
+/** After a page change, put keyboard and screen-reader focus on the page heading (no scroll jump: the top bar is sticky). */
+function sbFocusPageHeading() {
+  const open = document.querySelector('#settings-backdrop.open, #gsearch-overlay:not([hidden]), .sb-ask-overlay--open');
+  if (open) return; // a dialog manages its own focus
+  const h = document.getElementById('topbar-title');
+  if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+}
 function showPage(id, el, options = {}) {
   const updateHash = options.updateHash !== false;
   if (id === 'settings-page') {
@@ -4360,6 +4603,7 @@ function showPage(id, el, options = {}) {
   pageEl.classList.add('active');
   if (typeof sbAskSync === 'function') sbAskSync();
   document.getElementById('topbar-title').textContent = chapterTitles[id] || id;
+  document.title = (chapterTitles[id] || id) + ' · ' + COURSE.shortName;
   // Mark the parent chapter link active
   if (el) {
     el.classList.add('active');
@@ -4403,6 +4647,7 @@ function showPage(id, el, options = {}) {
     renderAcroQuiz();
   }
   window.scrollTo(0,0);
+  if (sbRouteReady && options.focus !== false) sbFocusPageHeading();
 }
 
 // ===== TOPIC NAVIGATION =====
@@ -4896,7 +5141,7 @@ function updateProgressUI() {
 }
 function resetProgress() {
   if (!confirm('Reset all progress and notes?')) return;
-  state = {progress:{}, notes:{}, fcIndex:{}, quizIndex:{}, quizAnswered:{}};
+  state = normalizeState({}); // every key the chapters read (topicsSeen, topicCurrent, chTab, completed...) is back
   saveState();
   updateProgressUI();
   document.querySelectorAll('.notes-area').forEach(el => el.value = '');
@@ -5387,7 +5632,7 @@ function pqGetPool() {
 /** The learner's saved answer history: { seen:{num:1}, missed:{num:count} }. */
 function pqLoadHistory() {
   try {
-    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    const st = sbStore.get(PQ_STATS_KEY, {}) || {};
     return { seen: st.seen || {}, missed: st.missed || {} };
   } catch (e) { return { seen: {}, missed: {} }; }
 }
@@ -5402,9 +5647,9 @@ function pqSetSource(src) {
 function pqResetHistory() {
   if (!confirm('Clear which questions you have seen and got wrong? Your domain scores are kept.')) return;
   try {
-    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    const st = sbStore.get(PQ_STATS_KEY, {}) || {};
     st.seen = {}; st.missed = {};
-    localStorage.setItem(PQ_STATS_KEY, JSON.stringify(st));
+    sbStore.set(PQ_STATS_KEY, st);
   } catch (e) {}
   pqUpdateMaxLabel();
 }
@@ -5478,10 +5723,13 @@ function pqStart() {
       if (wrap) {
         wrap.className = 'pq-timer-wrap' + (left <= 300 ? ' danger' : left <= 900 ? ' warn' : '');
       }
+      const sr = document.getElementById('pq-timer-sr');
+      if (sr && (left === 600 || left === 60)) sr.textContent = (left === 600 ? '10 minutes' : '1 minute') + ' left in the exam.';
       if (left <= 0) { clearInterval(pqState.timer); pqState.timer = null; pqShowResults(); }
     }, 1000);
     const el = document.getElementById('pq-timer');
     if (el) el.textContent = pqFmtClock(PQ_EXAM_SECONDS);
+    const sr = document.getElementById('pq-timer-sr'); if (sr) sr.textContent = '';
   } else {
     // Count-up timer
     pqState.timer = setInterval(() => {
@@ -5498,6 +5746,7 @@ function pqStart() {
 
   pqShowScreen('quiz');
   pqRenderQuestion();
+  pqFocusQuestion();
 }
 
 /** Study Buddy (floating button, dialog and the quiz-header button) exists only while a training-mode practice quiz is on screen. */
@@ -5551,8 +5800,8 @@ function pqRenderQuestion() {
   const imgContainer = document.getElementById('pq-images');
   const qImages = (typeof QUESTION_IMAGES !== 'undefined' && QUESTION_IMAGES[q.num]) || [];
   if (qImages.length > 0) {
-    imgContainer.innerHTML = qImages.map(src =>
-      `<img src="${src}" alt="Question reference image" style="max-width:100%;border-radius:8px;border:1px solid var(--border);background:#fff;padding:4px;display:block;margin:4px 0">`
+    imgContainer.innerHTML = qImages.map((src, n) =>
+      `<img src="${pqEscapeHtml(src)}" alt="Exhibit ${n + 1} of ${qImages.length} for question #${pqEscapeHtml(q.num)}" loading="lazy" decoding="async" class="pq-q-img">`
     ).join('');
     imgContainer.style.display = 'block';
   } else {
@@ -5579,8 +5828,10 @@ function pqRenderQuestion() {
   } else {
     q.opts.forEach(([letter, text]) => {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'pq-opt';
       btn.dataset.letter = letter;
+      btn.setAttribute('aria-pressed', 'false'); // selection is announced, not only coloured
       const letterEl = document.createElement('span'); letterEl.className = 'opt-letter'; letterEl.textContent = letter + '.';
       const textEl = document.createElement('span'); textEl.textContent = text;
       btn.append(letterEl, textEl);
@@ -5653,6 +5904,7 @@ function pqGoTo(i) {
   pqState.current = i;
   pqRenderQuestion();
   const c = document.getElementById('pq-question-text'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+  pqFocusQuestion();
 }
 function pqPrev() { if (pqState.current > 0) pqGoTo(pqState.current - 1); }
 
@@ -5689,14 +5941,14 @@ function pqSelectOpt(letter, btn, isMulti) {
     const idx = pqState.selected.indexOf(letter);
     if (idx === -1) {
       if (pqState.selected.length >= pqRequiredCount(q)) { pqUpdateMultiHint(q, true); return; } // enforce "select N"
-      pqState.selected.push(letter); btn.classList.add('selected');
-    } else { pqState.selected.splice(idx,1); btn.classList.remove('selected'); }
+      pqState.selected.push(letter); btn.classList.add('selected'); btn.setAttribute('aria-pressed', 'true');
+    } else { pqState.selected.splice(idx,1); btn.classList.remove('selected'); btn.setAttribute('aria-pressed', 'false'); }
     pqUpdateMultiHint(q);
     pqUpdateSubmitState(q);
   } else {
     pqState.selected = [letter];
-    document.querySelectorAll('#pq-options .pq-opt').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
+    document.querySelectorAll('#pq-options .pq-opt').forEach(b => { b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false'); });
+    btn.classList.add('selected'); btn.setAttribute('aria-pressed', 'true');
     pqSubmit();
   }
 }
@@ -5984,7 +6236,7 @@ var PQ_OLLAMA_QUIZ_SYSTEM = [
 ].join('\n');
 
 function pqOllamaModel() {
-  return localStorage.getItem('sb_ollama_model') || 'llama3';
+  return sbStore.getRaw('sb_ollama_model') || 'llama3';
 }
 
 /** Quiz tutor: server AI (/api/ai/tutor) when this page is served by server.js, else the legacy Ollama path. */
@@ -6218,6 +6470,22 @@ function pqSubmit() {
   document.getElementById('pq-live-score').textContent = `${pqState.score} / ${pqState.total}`;
   pqPaintAnswered(q, entry, true);
   pqRenderQnav();
+  pqFocusAfterAnswer();
+}
+
+/** template-v12: answering disables the options (and hides Submit), which drops keyboard focus to <body>.
+ *  Training: focus the feedback (it is also a polite live region). Exam: focus Next. */
+function pqFocusAfterAnswer() {
+  const a = document.activeElement;
+  if (a && a !== document.body && !a.disabled && a.offsetParent !== null) return; // focus is still on a usable control
+  const fb = document.getElementById('pq-feedback'), next = document.getElementById('pq-next-btn');
+  const t = (pqState.quizType !== 'exam' && fb && fb.classList.contains('show')) ? fb : (next && next.style.display !== 'none' ? next : null);
+  if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
+/** template-v12: on a new question, focus its text so screen readers read it and Tab continues into the answers. */
+function pqFocusQuestion() {
+  const c = document.getElementById('pq-question-text');
+  if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } }
 }
 
 /** Paint an answered question (feedback, colours, explanation). fresh = just submitted; otherwise a read-only revisit in training mode. */
@@ -6232,6 +6500,7 @@ function pqPaintAnswered(q, entry, fresh) {
   document.querySelectorAll('#pq-options .pq-opt').forEach(btn => {
     const l = btn.dataset.letter;
     btn.disabled = true;
+    btn.setAttribute('aria-pressed', selected.includes(l) ? 'true' : 'false');
     if (!isExam) {
       if (correctLetters.includes(l)) {
         btn.classList.add(selected.includes(l) ? 'correct' : 'reveal-correct');
@@ -6286,7 +6555,13 @@ function pqPaintAnswered(q, entry, fresh) {
 
 function pqNext() {
   if (pqState.current < pqState.deck.length - 1) {
-    pqGoTo(pqState.current + 1);
+    if (pqState.quizType === 'exam') {
+      // Exam mode is linear: pqGoTo refuses jumps, so Next advances here (it never moved past question 1 before template-v12).
+      pqState.current++;
+      pqRenderQuestion();
+      const c = document.getElementById('pq-question-text'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest' });
+      pqFocusQuestion();
+    } else pqGoTo(pqState.current + 1);
   } else {
     if (pqState.quizType !== 'exam') {
       const left = pqState.deck.length - pqState.answers.length;
@@ -6440,6 +6715,7 @@ const PQ_TASKS = {
         const row = document.createElement('div'); row.className = 'pq-ix-row';
         const lab = document.createElement('div'); lab.className = 'pq-ix-label'; lab.textContent = r.label || ('Item ' + (i + 1));
         const sel = document.createElement('select'); sel.className = 'pq-ix-select'; sel.dataset.i = i;
+        sel.setAttribute('aria-label', lab.textContent); // the row label names the drop-down for screen readers
         const ph = document.createElement('option'); ph.value = ''; ph.textContent = '— choose —'; sel.appendChild(ph);
         r.options.forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; sel.appendChild(op); });
         sel.value = st.sel[i] || '';
@@ -6466,11 +6742,13 @@ const PQ_TASKS = {
       const bank = document.createElement('div'); bank.className = 'pq-ix-bank';
       const grid = document.createElement('div'); grid.className = 'pq-ix-targets';
       const draw = () => {
+        const f = pqIxFocusState([bank, grid]);
         bank.innerHTML = ''; grid.innerHTML = '';
         t.items.forEach((it, k) => {
           const used = !t.reuse && st.place.includes(k);
           const c = document.createElement('button'); c.type = 'button'; c.className = 'pq-ix-chip' + (st.pick === k ? ' picked' : '') + (used ? ' used' : '');
-          c.textContent = it; c.disabled = used;
+          c.textContent = it; c.disabled = used; c.dataset.k = 'c' + k;
+          c.setAttribute('aria-pressed', st.pick === k ? 'true' : 'false');
           c.onclick = () => { st.pick = st.pick === k ? null : k; draw(); };
           bank.appendChild(c);
         });
@@ -6479,6 +6757,8 @@ const PQ_TASKS = {
           const lab = document.createElement('div'); lab.className = 'pq-ix-label'; lab.textContent = g.label;
           const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'pq-ix-slot' + (st.place[i] == null ? ' empty' : '');
           slot.textContent = st.place[i] == null ? 'click to place' : t.items[st.place[i]];
+          slot.dataset.k = 's' + i;
+          slot.setAttribute('aria-label', g.label + ': ' + (st.place[i] == null ? 'empty' : t.items[st.place[i]]) + (st.pick != null ? '. Place ' + t.items[st.pick] + ' here' : (st.place[i] == null ? '. Pick an item first' : '. Press to remove')));
           slot.onclick = () => {
             if (st.pick != null) { st.place[i] = st.pick; st.pick = null; }
             else if (st.place[i] != null) st.place[i] = null;
@@ -6486,6 +6766,7 @@ const PQ_TASKS = {
           };
           row.appendChild(lab); row.appendChild(slot); grid.appendChild(row);
         });
+        pqIxRestoreFocus(f, [bank, grid]);
       };
       host.appendChild(bank); host.appendChild(grid); st.draw = draw; draw();
     },
@@ -6507,17 +6788,20 @@ const PQ_TASKS = {
       const bank = document.createElement('div'); bank.className = 'pq-ix-bank';
       const list = document.createElement('ol'); list.className = 'pq-ix-seq';
       const draw = () => {
+        const f = pqIxFocusState([bank, list]);
         bank.innerHTML = ''; list.innerHTML = '';
         st.shuffled.forEach(k => {
           if (st.seq.includes(k)) return;
-          const c = document.createElement('button'); c.type = 'button'; c.className = 'pq-ix-chip'; c.textContent = t.items[k];
+          const c = document.createElement('button'); c.type = 'button'; c.className = 'pq-ix-chip'; c.textContent = t.items[k]; c.dataset.k = 'c' + k;
           c.onclick = () => { st.seq.push(k); draw(); chg(); }; bank.appendChild(c);
         });
         st.seq.forEach((k, pos) => {
-          const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'pq-ix-chip placed'; b.textContent = t.items[k];
+          const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'pq-ix-chip placed'; b.textContent = t.items[k]; b.dataset.k = 'p' + k;
+          b.setAttribute('aria-label', 'Step ' + (pos + 1) + ': ' + t.items[k] + '. Press to remove');
           b.title = 'Click to remove'; b.onclick = () => { st.seq.splice(pos, 1); draw(); chg(); }; li.appendChild(b); list.appendChild(li);
         });
         if (!st.seq.length) { const li = document.createElement('li'); li.className = 'pq-ix-hint'; li.textContent = 'Click the steps in order, first step first.'; list.appendChild(li); }
+        pqIxRestoreFocus(f, [bank, list]);
       };
       host.appendChild(bank); host.appendChild(list); st.draw = draw; draw();
     },
@@ -6543,10 +6827,11 @@ const PQ_TASKS = {
       const box = document.createElement('div'); box.className = 'pq-ix-lines';
       t.lines.forEach((ln, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pq-ix-line' + (st.sel.includes(i) ? ' picked' : ''); b.textContent = ln || ' ';
+        b.setAttribute('aria-pressed', st.sel.includes(i) ? 'true' : 'false');
         b.onclick = () => {
           const at = st.sel.indexOf(i);
           if (at >= 0) st.sel.splice(at, 1); else if (st.sel.length < need) st.sel.push(i); else return;
-          b.classList.toggle('picked', st.sel.includes(i)); chg();
+          b.classList.toggle('picked', st.sel.includes(i)); b.setAttribute('aria-pressed', st.sel.includes(i) ? 'true' : 'false'); chg();
         };
         box.appendChild(b);
       });
@@ -6563,6 +6848,25 @@ const PQ_TASKS = {
     }
   }
 };
+
+/** template-v12: draw() rebuilds the chips with innerHTML, which drops keyboard focus to <body>. pqIxFocusState records
+ *  the focused control (its data-k, its zone and position) before the rebuild; pqIxRestoreFocus focuses the same control
+ *  afterwards, or the nearest enabled one in the same zone, or the first enabled one in another zone. */
+function pqIxFocusState(zones) {
+  const a = document.activeElement;
+  const zone = a ? zones.findIndex(z => z.contains(a)) : -1;
+  if (zone < 0) return null;
+  return { k: a.dataset ? a.dataset.k : null, zone, idx: [...zones[zone].querySelectorAll('button')].indexOf(a) };
+}
+function pqIxRestoreFocus(f, zones) {
+  if (!f) return;
+  const ok = b => b && !b.disabled;
+  let t = null;
+  if (f.k) for (const z of zones) { const b = [...z.querySelectorAll('button')].find(x => x.dataset.k === f.k); if (ok(b)) { t = b; break; } }
+  if (!t) { const list = [...zones[f.zone].querySelectorAll('button')]; t = list.slice(Math.max(0, f.idx)).find(ok) || list.slice(0, Math.max(0, f.idx)).reverse().find(ok); }
+  if (!t) for (const z of zones) { t = [...z.querySelectorAll('button')].find(ok); if (t) break; }
+  if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
 
 /** Normalise a question into tabs of tasks. Returns null if any data is missing/invalid (caller falls back to plain choice). */
 function pqInteractiveTabs(q) {
@@ -6606,7 +6910,8 @@ function pqMakeInteractiveHandler(type) {
         panels.push(panel);
         if (tabs.length > 1) {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'pq-ix-tab' + (ti === 0 ? ' active' : ''); b.textContent = tab.title || ('Step ' + (ti + 1));
-          b.onclick = () => { nav.querySelectorAll('.pq-ix-tab').forEach((x, k) => x.classList.toggle('active', k === ti)); panels.forEach((p, k) => { p.style.display = k === ti ? 'block' : 'none'; }); };
+          b.setAttribute('aria-pressed', ti === 0 ? 'true' : 'false');
+          b.onclick = () => { nav.querySelectorAll('.pq-ix-tab').forEach((x, k) => { x.classList.toggle('active', k === ti); x.setAttribute('aria-pressed', k === ti ? 'true' : 'false'); }); panels.forEach((p, k) => { p.style.display = k === ti ? 'block' : 'none'; }); };
           nav.appendChild(b);
         }
       });
@@ -6659,7 +6964,7 @@ function pqRecordStats(topicStats) {
   if (pqState.recorded) return;
   pqState.recorded = true;
   try {
-    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    const st = sbStore.get(PQ_STATS_KEY, {}) || {};
     st.domains = st.domains || {}; st.missed = st.missed || {}; st.seen = st.seen || {};
     Object.entries(topicStats).forEach(([t, {c, t: n}]) => {
       const d = st.domains[t] || (st.domains[t] = {c:0, t:0});
@@ -6669,7 +6974,7 @@ function pqRecordStats(topicStats) {
       st.seen[a.q.num] = 1;
       if (a.correct) delete st.missed[a.q.num]; else st.missed[a.q.num] = (st.missed[a.q.num] || 0) + 1;
     });
-    localStorage.setItem(PQ_STATS_KEY, JSON.stringify(st));
+    sbStore.set(PQ_STATS_KEY, st);
   } catch (e) {}
   if (typeof pqUpdateMaxLabel === 'function') pqUpdateMaxLabel();
   if (typeof renderDashboardActionCenter === 'function') renderDashboardActionCenter();
@@ -6687,7 +6992,7 @@ function pqRenderWeakAreas(anchorEl) {
   }
   let weak = [];
   try {
-    const st = JSON.parse(localStorage.getItem(PQ_STATS_KEY) || '{}');
+    const st = sbStore.get(PQ_STATS_KEY, {}) || {};
     weak = Object.entries(st.domains || {})
       .filter(([, d]) => d.t >= 5 && d.c / d.t < 0.7)
       .sort((a, b) => a[1].c / a[1].t - b[1].c / b[1].t);
@@ -6702,6 +7007,14 @@ function pqRenderWeakAreas(anchorEl) {
     }).join('')}</div>`;
   box.style.display = 'flex';
 }
+
+// template-v12: leaving or reloading the page during a timed exam loses it, so the browser asks first.
+window.addEventListener('beforeunload', e => {
+  const quiz = document.getElementById('pq-quiz-screen');
+  if (typeof pqState === 'undefined' || pqState.quizType !== 'exam' || !pqState.timer || !quiz || quiz.style.display === 'none') return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 
 function pqGoSetup() {
   if (pqState.timer) { clearInterval(pqState.timer); pqState.timer = null; }
@@ -6723,7 +7036,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   // Restore sidebar collapsed state
   try {
-    if (localStorage.getItem('sidebarCollapsed') === 'true' && window.innerWidth > 900) {
+    if (sbStore.getRaw('sidebarCollapsed') === 'true' && window.innerWidth > 900) {
       const sidebar = document.getElementById('sidebar');
       const main    = document.getElementById('main');
       const btn     = document.getElementById('hamburger-btn');
@@ -6734,6 +7047,7 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch(e) {}
 
   applyRouteFromUrl();
+  sbRouteReady = true;
 });
 </script>
 
@@ -7317,7 +7631,7 @@ window.openQuestionBank = function() {
   var SYS =
     'You are Study Buddy, a ' + COURSE.name + ' (' + COURSE.examCode + ') tutor. Only answer about ' + COURSE.shortName + ' exam content, objectives, related ' + COURSE.ai.topicArea + ', and ' + COURSE.shortName + ' study strategy. If the question is not about ' + COURSE.name + ' study, say in one or two sentences that you only help with ' + COURSE.name + ' and ask them to rephrase—do not answer off-topic requests. For on-topic questions, keep answers concise, practical, and beginner-friendly; use short examples when they help.';
   function ollamaModel() {
-    return localStorage.getItem('sb_ollama_model') || 'llama3';
+    return sbStore.getRaw('sb_ollama_model') || 'llama3';
   }
 
   var fab = document.getElementById('sb-ask-fab');
@@ -7658,6 +7972,8 @@ window.sbAskOpenStudyBuddy = function () {
   window.SB_COURSE = COURSE.slug;
   window.SB_API_URL = (location.protocol === 'http:' || location.protocol === 'https:') ? '' : 'http://localhost:3111';
 </script>
-<script src="db-client.js"></script>
+<!--@@BEGIN clientScript@@-->
+<script src="db-client.js?v=09f2f7f9c4"></script>
+<!--@@END clientScript@@-->
 </body>
 </html>

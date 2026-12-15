@@ -7,8 +7,11 @@ name: Pages (GitHub)
 # GitHub Pages cannot set HTTP headers: the CSP comes from a <meta> tag in index.html.
 # Settings -> Pages -> Source must be "GitHub Actions".
 
+# Deploys only after CI passed on main (workflow_run), or on a manual run.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -23,13 +26,17 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Regenerate content
@@ -45,8 +52,12 @@ jobs:
       - name: Leak guard (allowlist model)
         run: |
           test -f dist/quiz_data_full.js || { echo "dist/quiz_data_full.js missing"; exit 1; }
-          # quiz_data_full.js is the ONLY allowed match for the private-looking patterns.
-          bad=$(find dist \( -iname '*private*' -o -iname 'qa.txt' -o -name '.env*' -o -iname '*.pdf' -o -iname '*.db' -o -ipath '*exhibits*' -o -iname 'held-back*' -o -iname 'hold.json' -o -iname '*verification*' \) ! -path 'dist/quiz_data_full.js')
+          # The copy step above is an explicit allowlist. This guard catches what must never ship: private folders,
+          # secrets, databases, source PDFs and the importer's working files. It checks folders and file types, not
+          # words in names, so a lesson diagram such as dns-private-resolver.png is fine.
+          bad=$(find dist \( -ipath '*/private/*' -o -ipath '*/materials/*' -o -ipath '*tmp-pdf-extract*' -o -ipath '*/exhibits/*' \
+            -o -name '.env*' -o -iname '*.pdf' -o -iname '*.db' -o -iname '*.sqlite*' -o -iname '*.pem' -o -iname '*.key' \
+            -o -iname 'qa.txt' -o -iname 'qa-*.txt' -o -iname 'held-back*' -o -iname 'hold.json' -o -iname 'quiz_data_private*' -o -iname '*verification*' \))
           if [ -n "$bad" ]; then
             echo "Private file found in dist:"; echo "$bad"; exit 1
           fi

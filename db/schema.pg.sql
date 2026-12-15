@@ -49,7 +49,8 @@ CREATE TABLE users (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     last_seen_at    TIMESTAMPTZ,
-    github_id       TEXT        UNIQUE              -- GitHub numeric user id ("Continue with GitHub")
+    github_id       TEXT        UNIQUE,             -- GitHub numeric user id ("Continue with GitHub")
+    token_version   INTEGER     NOT NULL DEFAULT 0  -- in every JWT; a mismatch ends the session (see trigger below)
 );
 
 CREATE INDEX idx_users_email    ON users (email);
@@ -59,6 +60,25 @@ CREATE INDEX idx_users_active   ON users (is_active) WHERE is_active = TRUE;
 CREATE TRIGGER trg_users_updated_at
   BEFORE UPDATE ON users
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Session revocation: changing role, is_active or password_hash bumps token_version,
+-- which invalidates every JWT issued before (server.js authRequired). server.js also
+-- creates this at startup for databases made from an older copy of this file.
+CREATE OR REPLACE FUNCTION bump_token_version()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role
+     OR NEW.is_active IS DISTINCT FROM OLD.is_active
+     OR NEW.password_hash IS DISTINCT FROM OLD.password_hash THEN
+    NEW.token_version := COALESCE(OLD.token_version, 0) + 1;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_users_token_version
+  BEFORE UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION bump_token_version();
 
 -- RLS hint:
 --   ALTER TABLE users ENABLE ROW LEVEL SECURITY;

@@ -59,6 +59,9 @@ const ENGINE = [
 ];
 // package-lock.json is not synced: each course runs `npm install` after a sync, which rewrites it from the merged package.json.
 // package.json is merged, not copied: these keys come from the template, the rest (name, description, version) stay the course's.
+// Files a sync removes from a course (template-v12). Dependabot runs in the template only: the template takes the
+// updates, then every course gets them with a sync. Dependabot PRs on course repos edit engine files and break drift.
+const RETIRED = ['.github/dependabot.yml'];
 const PACKAGE_KEYS = ['main', 'scripts', 'engines', 'dependencies', 'optionalDependencies', 'devDependencies'];
 
 const SKIP_DIRS = new Set(['node_modules', '.git']);
@@ -112,4 +115,4 @@ function readManifest(root) {
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 }
 
-module.exports = { ENGINE, PACKAGE_KEYS, engineFiles, normalize, hashFile, readManifest };
+module.exports = { ENGINE, RETIRED, PACKAGE_KEYS, engineFiles, normalize, hashFile, readManifest };

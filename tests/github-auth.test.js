@@ -194,19 +194,35 @@ describe('GitHub sign-in: open sign-up', () => {
     assert.equal(ex2.json.user.id, ex.json.user.id);
   });
 
-  test('an existing password account with the same verified email is linked', async () => {
+  // template-v12: password sign-up does not verify the email, so auto-linking a password
+  // account by email let an attacker pre-register a victim's address (pre-account hijack).
+  test('an existing password account with the same verified email is NOT linked: sign in with the password', async () => {
     const reg = await call(base, 'POST', '/api/auth/register', { email: 'linkme@example.com', password: PW });
     assert.equal(reg.status, 201);
     const acct = ghAccount('linkme@example.com');
     const { params } = await githubSignIn(base, acct);
-    const ex = await call(base, 'POST', '/api/auth/github/exchange', { ticket: params.get('sb_gh_ticket') });
-    assert.equal(ex.json.user.id, reg.json.user.id);
-    // Password still works, and the link holds even if the GitHub email changes later.
+    assert.equal(params.get('sb_gh_error'), 'password_account');
+    assert.equal(params.get('sb_gh_ticket'), null);
+    // Nothing was linked, and the password still works.
+    const Database = require('better-sqlite3');
+    const db = new Database(path.join(TMP, 'open.db'), { readonly: true });
+    assert.equal(db.prepare('SELECT github_id FROM users WHERE id = ?').get(reg.json.user.id).github_id, null);
+    db.close();
     assert.equal((await call(base, 'POST', '/api/auth/login', { email: 'linkme@example.com', password: PW })).status, 200);
-    acct.emails[1].email = 'renamed@example.com';
-    const again = await githubSignIn(base, acct);
-    const ex2 = await call(base, 'POST', '/api/auth/github/exchange', { ticket: again.params.get('sb_gh_ticket') });
-    assert.equal(ex2.json.user.id, reg.json.user.id);
+  });
+
+  test('instructor/admin accounts are never linked by email, even without a password', async () => {
+    const Database = require('better-sqlite3');
+    const db = new Database(path.join(TMP, 'open.db'));
+    db.prepare("INSERT INTO users (id, email, password_hash, role) VALUES ('gh-admin', 'boss@example.com', NULL, 'admin')").run();
+    db.prepare("INSERT INTO users (id, email, password_hash, role) VALUES ('gh-learner', 'sso.learner@example.com', NULL, 'student')").run();
+    db.close();
+    assert.equal((await githubSignIn(base, ghAccount('boss@example.com'))).params.get('sb_gh_error'), 'password_account');
+    // A GitHub-only learner account (no password) still links and signs in.
+    const { params } = await githubSignIn(base, ghAccount('sso.learner@example.com'));
+    const ex = await call(base, 'POST', '/api/auth/github/exchange', { ticket: params.get('sb_gh_ticket') });
+    assert.equal(ex.status, 200);
+    assert.equal(ex.json.user.id, 'gh-learner');
   });
 
   test('a second GitHub account cannot take over an already linked email', async () => {

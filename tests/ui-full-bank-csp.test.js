@@ -7,7 +7,7 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'content', 'study-spa', 'index.html'), 'utf8');
 
 test('index.html loads quiz_data_full.js and not the private bank', () => {
-  assert.ok(/<script src="quiz_data_full\.js"><\/script>/.test(html));
+  assert.ok(/<script src="quiz_data_full\.js(\?v=[0-9a-f]+)?"><\/script>/.test(html));
   assert.ok(!/quiz_data_private/.test(html));
 });
 

@@ -38,7 +38,7 @@ describe('UI wiring regressions', () => {
   });
 
   test('db-client.js is loaded so Sign in can render', () => {
-    assert.match(html, /src="db-client\.js"/);
+    assert.match(html, /src="db-client\.js(\?v=[0-9a-f]+)?"/);
   });
 
   test('focus-visible outlines exist for interactive chrome', () => {

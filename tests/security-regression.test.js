@@ -102,6 +102,10 @@ before(async () => {
   const app = require('../server.js');
   await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
   port = server.address().port;
+  // template-v12: authRequired needs the token's user ('u-test' below) to exist in the DB.
+  const sqlite = new (require('better-sqlite3'))(TEST_DB);
+  sqlite.exec(`INSERT INTO users (id, email, role) VALUES ('u-test', 't@example.com', 'student')`);
+  sqlite.close();
 });
 
 after(async () => {

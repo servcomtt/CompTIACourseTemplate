@@ -73,9 +73,15 @@ describe('enrollment gates progress and certificates', () => {
   });
 
   test('an enrolled student completes and gets a well-formed certificate number', async () => {
-    const r = await call('POST', '/api/progress/ac-course/ch1/complete', tokenFor('u-in'), {});
+    // template-v12: completion needs a recorded passing quiz attempt for the chapter.
+    const t = tokenFor('u-in');
+    assert.equal((await call('POST', '/api/progress/ac-course/ch1/complete', t, {})).status, 409);
+    assert.equal((await call('POST', '/api/quiz/attempts', t,
+      { course_slug: 'ac-course', module_slug: 'ch1', question_count: 10, correct_count: 8 })).status, 201);
+    const r = await call('POST', '/api/progress/ac-course/ch1/complete', t, {});
     assert.equal(r.status, 200);
-    assert.match(r.json.certificate.certificate_number, /-\d{5}$/);
+    // Sequence number plus an unguessable 8-character suffix.
+    assert.match(r.json.certificate.certificate_number, /-\d{5}-[A-HJ-NP-Z2-9]{8}$/);
   });
 });
 

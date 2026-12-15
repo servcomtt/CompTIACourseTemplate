@@ -72,7 +72,10 @@ function createCorsOriginHandler(rawOrigins, fallback = 'http://localhost:3000,h
     }
 
     securityLog('CORS_REJECTED', { origin });
-    return callback(new Error('Not allowed by CORS'));
+    // status 403: the error handler answers 403 JSON instead of a 500.
+    const err = new Error('Origin not allowed.');
+    err.status = 403;
+    return callback(err);
   };
 }
 

@@ -44,3 +44,46 @@ Never change `storagePrefix` after learners have used a course: their saved prog
 
 `tests/template-drift.test.js` fails in a course whose engine files no longer match the template version it records,
 so an edit made directly in a course is caught. Move that edit into the template instead.
+
+## template-v12
+
+Fixes from the December 2026 engine review (plan: Claude Doc "Course apps engine review and improvement plan").
+
+**Study app (`content/study-spa/index.html`)**
+- Saved progress goes through one safe store (`sbCreateStore`): a full or blocked localStorage no longer throws, damaged
+  JSON is repaired with defaults instead of wiping progress, old per-question history is pruned. Reset clears every key
+  of the course prefix.
+- Accessibility: labels and `aria-pressed` on controls, a live region for quiz feedback, focus moves to the page heading
+  on navigation and back to the opener when a dialog closes, keyboard handling for clickable cards, a skip link, lazy
+  images with alt text, a `timer` role. axe reports 0 violations in light, dark and high-contrast themes.
+- Auto theme follows the system, `prefers-reduced-motion` is respected, print styles, `document.title` per page,
+  a warning before leaving a running exam. Exam mode: Next no longer skips a question after a review.
+- Data scripts carry a content hash (`quiz_data_full.js?v=<hash>`), written by `build-content.js`, so a new question set
+  reaches learners without a hard refresh.
+
+**Server (`server.js`, `routes/`, `middleware/`, schemas)**
+- Sessions can be revoked: `users.token_version` (bumped by a trigger on password, role or active changes) is checked on
+  every request. Lookups are cached for `AUTH_USER_CACHE_MS` (default 15000, 0 = off). A password change returns a new
+  token. Tokens from before v12 keep working until the version changes.
+- Certificates need a passing recorded quiz attempt (409 `quiz_not_passed`); the server computes the score.
+- GitHub sign-in never links to an account that has a password or is not a student (`#sb_gh_error=password_account`).
+- Login lockout is keyed on email and IP. Lab saves accept learner fields only. Settings are capped at 64 KB.
+  Pagination is clamped. Unknown `/api/*` paths return JSON 404, CORS rejections 403, upload errors 413/400.
+- `GET /ready` checks the database (use it for container health checks; `/health` stays a liveness check).
+- Graceful shutdown on SIGTERM/SIGINT: open requests finish for up to `SHUTDOWN_GRACE_MS` (default 10000).
+
+**Build and CI**
+- Pages deploys only after CI passes on a push to main (`workflow_run`), or by hand (workflow_dispatch).
+- The Pages leak guard checks folders and file types (private/, materials/, exhibits/, PDFs, databases, keys, .env,
+  held-back sets) instead of words in file names, so a lesson image named `...private...png` deploys.
+- CI: job timeouts, `npm ci`, invalid JSON fails the lint job, the test runner passes `--test-force-exit`.
+- `.gitattributes` stores text with LF endings.
+- `nodemon` is a dev dependency; the package name is `ms-course-template`.
+- Sync removes `.github/dependabot.yml` from courses (`RETIRED` in `scripts/template-lib.js`). Dependabot runs on the
+  template only; courses get the updates with a sync.
+
+### Also in template-v12
+
+- CI secret scan: a value must have no spaces to count as a possible secret, so UI messages such as
+  `password_account: 'An account with this email…'` no longer fail the Lint job.
+- actions/setup-node v7 in CI and Pages (from Dependabot on the template).

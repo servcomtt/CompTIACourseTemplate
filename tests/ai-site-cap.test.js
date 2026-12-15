@@ -34,8 +34,12 @@ delete process.env.TRUST_PROXY;
 delete process.env.IMPORTER_URL;
 
 const jwt = require('jsonwebtoken');
-const authAs = sub => ({ Authorization: `Bearer ${jwt.sign({ sub, email: `${sub}@example.com`, role: 'student' },
-  process.env.JWT_SECRET, { algorithm: 'HS256', issuer: 'studybuddy-api', audience: 'studybuddy-app', expiresIn: '5m' })}` });
+// template-v12: authRequired needs the token's user to exist (and be active) in the DB.
+const authAs = sub => {
+  sqlite.prepare('INSERT OR IGNORE INTO users (id, email, role) VALUES (?, ?, ?)').run(sub, `${sub}@example.com`, 'student');
+  return { Authorization: `Bearer ${jwt.sign({ sub, email: `${sub}@example.com`, role: 'student' },
+    process.env.JWT_SECRET, { algorithm: 'HS256', issuer: 'studybuddy-api', audience: 'studybuddy-app', expiresIn: '5m' })}` };
+};
 
 let server; let port; let upstream; let sqlite;
 

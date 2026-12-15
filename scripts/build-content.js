@@ -508,6 +508,21 @@ function main() {
   lj = lj.slice(0, k) + `var LABS = ${json(labsObj)};\n`;
   fs.writeFileSync(lp, lj);
 
+  // cache busting: every local data/client script gets ?v=<first 10 hex of its sha256> (GitHub Pages caches 10 min)
+  {
+    const crypto = require('crypto');
+    const hp = path.join(spa, 'index.html');
+    let h = fs.readFileSync(hp, 'utf8');
+    const tag = (f) => {
+      const fp = path.join(spa, f);
+      const v = fs.existsSync(fp) ? crypto.createHash('sha256').update(fs.readFileSync(fp)).digest('hex').slice(0, 10) : '0';
+      return `<script src="${f}?v=${v}"></script>`;
+    };
+    h = splice(h, 'dataScripts', ['quiz_data.js', 'question_images.js', 'explanations.js', 'quiz_data_full.js', 'labs.js'].map(tag).join('\n'), true);
+    h = splice(h, 'clientScript', tag('db-client.js'), true);
+    fs.writeFileSync(hp, h);
+  }
+
   // root redirect page
   const rp = path.join(root, 'index.html');
   if (fs.existsSync(rp)) {

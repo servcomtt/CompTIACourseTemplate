@@ -13,7 +13,14 @@
  *        PKCE verifier), reads /user and /user/emails, and needs a VERIFIED
  *        primary email. Then:
  *          - a user already linked to this GitHub id signs in;
- *          - else a user with that verified email is linked and signs in;
+ *          - else a GitHub-only learner account with that verified email (no
+ *            password, role student) is linked and signs in. An account that
+ *            has a password, or is an instructor or admin, is NEVER linked by
+ *            email: anyone can sign up with a password for an address they do
+ *            not own (emails are not verified), so linking would hand the
+ *            address owner's GitHub sign-in to that account, or a GitHub
+ *            account holder an admin's. The flow fails with
+ *            #sb_gh_error=password_account: sign in with the password instead;
  *          - else an account is created when REGISTRATION_MODE allows it
  *            (open, or invite with a valid code passed to /start). The account
  *            has no password (password_hash NULL = GitHub-only).
@@ -39,6 +46,8 @@ const COOKIE_PATH = '/api/auth/github';
 const STATE_TTL_S = 600;          // the GitHub consent screen must be finished within 10 min
 const TICKET_TTL_S = 60;          // the SPA exchanges the ticket right after the redirect
 const TICKET_AUD = 'studybuddy-gh-ticket';
+// Only learner accounts without a password may be linked to a GitHub identity by email.
+const LINKABLE_ROLES = ['student'];
 
 function loadConfig(isProduction) {
   const clientId = (process.env.GITHUB_CLIENT_ID || '').trim();
@@ -187,6 +196,10 @@ function register(app, deps) {
       const byEmail = await db.get('SELECT * FROM users WHERE email = ?', [email]);
       if (byEmail) {
         if (byEmail.github_id && byEmail.github_id !== githubId) return fail('linked_elsewhere', { userId: byEmail.id });
+        const hasPassword = typeof byEmail.password_hash === 'string' && byEmail.password_hash.length > 0;
+        if (hasPassword || !LINKABLE_ROLES.includes(byEmail.role)) {
+          return fail('password_account', { userId: byEmail.id, githubId });
+        }
         await db.run('UPDATE users SET github_id = ? WHERE id = ?', [githubId, byEmail.id]);
         user = { ...byEmail, github_id: githubId };
         event = 'GITHUB_LINKED';

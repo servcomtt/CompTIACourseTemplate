@@ -80,6 +80,10 @@ describe('sign-up modes', () => {
       { algorithm: 'HS256', issuer: 'studybuddy-api', audience: 'studybuddy-app', expiresIn: '5m' });
     const student = jwt.sign({ sub: 'stu-x', email: 's@example.com', role: 'student' }, SECRET,
       { algorithm: 'HS256', issuer: 'studybuddy-api', audience: 'studybuddy-app', expiresIn: '5m' });
+    // template-v12: authRequired needs the token's user to exist (and be active) in the DB.
+    const sqlite = new (require('better-sqlite3'))(path.join(TMP, 'closed.db'));
+    sqlite.exec(`INSERT INTO users (id, email, role) VALUES ('admin-x', 'admin@example.com', 'admin'), ('stu-x', 's@example.com', 'student')`);
+    sqlite.close();
     assert.equal((await call(base, 'POST', '/api/admin/users', { email: 'd@example.com', password: PW }, student)).status, 403);
     assert.equal((await call(base, 'POST', '/api/admin/users', { email: 'd@example.com', password: PW, role: 'root' }, admin)).status, 400);
     assert.equal((await call(base, 'POST', '/api/admin/users', { email: 'd@example.com', password: 'weak' }, admin)).status, 400);

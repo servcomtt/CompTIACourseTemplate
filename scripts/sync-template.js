@@ -82,6 +82,8 @@ function sync(courseArg) {
   console.log(`  add (${plan.add.length}):`); plan.add.forEach((f) => console.log('    + ' + f));
   console.log(`  update (${plan.change.length}):`); plan.change.forEach(([f, d]) => console.log(`    ~ ${f}  (-${d.removed} +${d.added} lines)`));
   console.log(`  course-only engine-area files, left alone (${plan.extra.length}):`); plan.extra.forEach((f) => console.log('    ? ' + f));
+  const retire = lib.RETIRED.filter((f) => fs.existsSync(path.join(course, f)));
+  console.log(`  retired, removed from the course (${retire.length}):`); retire.forEach((f) => console.log('    - ' + f));
   console.log(`  package.json: ${pkgChanged ? 'merge scripts/engines/dependencies from template' : 'unchanged'}`);
   if (!apply) { console.log('\nDry run. Re-run with --apply to write these changes.'); return; }
 
@@ -93,6 +95,7 @@ function sync(courseArg) {
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(path.join(TEMPLATE, f), dst);
   }
+  for (const f of retire) fs.unlinkSync(path.join(course, f));
   if (pkgChanged) {
     for (const k of lib.PACKAGE_KEYS) if (tPkg[k] !== undefined) cPkg[k] = tPkg[k]; else delete cPkg[k];
     fs.writeFileSync(cPkgPath, JSON.stringify(cPkg, null, 2) + '\n');
