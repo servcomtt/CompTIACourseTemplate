@@ -115,3 +115,9 @@ Smaller sites, with the readable sources unchanged.
   picks the patched versions (this also lifts `qs` past 6.16.0 where an older course lock still held it).
   Same change as ms-template-v13.
 - Test: `tests/v14-deps.test.js`.
+
+## template-v15
+
+- GitHub Actions brought to the versions MSCourseTemplate uses: checkout v7, cache v6, configure-pages v6,
+  upload-pages-artifact v5, deploy-pages v5. deploy-pages v4 kept failing with "Fetching artifact metadata failed"
+  although the artifact had been uploaded.
