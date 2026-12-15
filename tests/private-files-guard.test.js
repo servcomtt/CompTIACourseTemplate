@@ -58,15 +58,17 @@ test('git does not track private files', (t) => {
   assert.deepEqual(tracked, []);
 });
 
-test('pages.yml copies an explicit file list, includes the full bank, and has a leak guard', () => {
+test('pages.yml builds dist from an explicit file list, includes the full bank, and has a leak guard', () => {
   const y = read('.github/workflows/pages.yml');
-  const cps = y.split(/\r?\n/).filter((l) => /^\s*cp\s/.test(l));
-  assert.ok(cps.length > 0, 'no cp commands found');
-  for (const l of cps) {
-    assert.ok(!/\bcp\s+(-\w+\s+)*\*/.test(l), `wildcard cp: ${l}`);
-    assert.ok(!/\bcp\s+(-\w+\s+)*\.\s/.test(l), `cp of whole directory: ${l}`);
-  }
-  assert.ok(/\bquiz_data_full\.js\b/.test(cps.join('\n')), 'quiz_data_full.js not copied');
+  assert.match(y, /node scripts\/build-dist\.js/, 'pages.yml must build the site with scripts/build-dist.js');
+  assert.ok(!/^\s*cp\s/m.test(y), 'pages.yml copies files itself; the allowlist lives in scripts/build-dist.js');
+  const b = read('scripts/build-dist.js');
+  const files = b.match(/const FILES = \[([^\]]*)\]/);
+  assert.ok(files, 'FILES allowlist missing in build-dist.js');
+  assert.match(files[1], /'quiz_data_full\.js'/, 'quiz_data_full.js not in the allowlist');
+  assert.ok(!/\*/.test(files[1]), 'wildcard in the allowlist');
+  const dirs = b.match(/const DIRS = \[([^\]]*)\]/);
+  assert.ok(dirs && !/private|materials|exhibits/.test(dirs[1]), 'DIRS allowlist must not include private folders');
   assert.ok(/Leak guard/i.test(y), 'leak guard step missing');
   assert.ok(/content\/private/.test(y) && /quiz_data_private/.test(y), 'leak guard must check private references');
 });

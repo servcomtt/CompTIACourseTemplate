@@ -24,6 +24,7 @@
 'use strict';
 
 const express    = require('express');
+const compression = require('compression');
 const cors       = require('cors');
 const bcrypt     = require('bcryptjs');
 const jwt        = require('jsonwebtoken');
@@ -324,6 +325,13 @@ const app = express();
 
 // ── OWASP A05: Security Misconfiguration — disable fingerprinting ────────────
 app.disable('x-powered-by');
+
+// template-v13: gzip/deflate responses (the study app's HTML and data scripts shrink to about a quarter).
+// Streamed AI replies (/api/ai, /sb-ollama) are left uncompressed so each token reaches the browser at once.
+app.use(compression({
+  threshold: 1024,
+  filter: (req, res) => !/^\/(api\/ai|sb-ollama)(\/|$)/.test(req.path) && compression.filter(req, res),
+}));
 // Only trust X-Forwarded-For when a reverse proxy is actually in front of this
 // process. Trusting it unconditionally let any direct client set the header and
 // hand itself a fresh rate-limit and lockout bucket on every request.
@@ -545,9 +553,17 @@ require('./routes/ai').register(app, {
 });
 
 // Serve static files for the study SPA
+// template-v13 cache policy: pages are revalidated on every visit; scripts and styles requested with a content
+// hash (?v=, written by build-content.js) never change at that URL, so browsers keep them for a year; anything
+// else (images, unversioned files) for an hour.
 app.use(express.static(STUDY_SPA_DIR, {
   dotfiles: 'deny',         // Block .env, .git, etc.
   index: 'index.html',
+  setHeaders(res, filePath) {
+    if (/\.html?$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    else if (/\.(js|css)$/i.test(filePath) && /[?&]v=[0-9a-f]{6,}/.test(res.req.originalUrl || '')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    else res.setHeader('Cache-Control', 'public, max-age=3600');
+  },
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

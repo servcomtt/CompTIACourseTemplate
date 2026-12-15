@@ -25,6 +25,7 @@ const ENGINE = [
   'db/schema.qbank.pg.sql',
   'db/seeds.sql',
   'scripts/build-content.js',
+  'scripts/build-dist.js',
   'scripts/check-question-sync.js',
   'scripts/run-tests.js',
   'scripts/perf-smoke.js',

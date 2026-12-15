@@ -87,3 +87,22 @@ Fixes from the December 2026 engine review (plan: Claude Doc "Course apps engine
 - CI secret scan: a value must have no spaces to count as a possible secret, so UI messages such as
   `password_account: 'An account with this email…'` no longer fail the Lint job.
 - actions/setup-node v7 in CI and Pages (from Dependabot on the template).
+
+## template-v13
+
+Smaller sites, with the readable sources unchanged.
+
+- `scripts/build-dist.js` builds the GitHub Pages site (it replaces the copy step in `pages.yml`; run it locally with
+  `npm ci && node scripts/build-dist.js`, output in `dist/`, which git ignores):
+  - copies the same explicit allowlist as before, plus `topic_images/` (Server+ lesson figures were missing on Pages);
+  - moves the generated course data out of `index.html` into `course-data.js`, the engine scripts into `app-N.js` and
+    the styles into `app.css`, all minified and versioned with a content hash, so browsers cache engine and course
+    content separately and a change to one does not re-download the other;
+  - minifies the data scripts and drops HTML comments;
+  - converts PNG/JPEG/GIF lesson and question images to WebP (max 1600 px wide) when that saves at least 15 %, and
+    rewrites every reference. Typical result: Server+ 7.5 MB to 3.9 MB, Cloud+ 4.2 MB to 2.2 MB.
+- New dev dependencies `esbuild` and `sharp` (prebuilt binaries, installed with `npm ci --ignore-scripts` in Pages).
+- Server: `compression` (gzip; streamed AI routes are excluded) and a cache policy for the study app: HTML
+  `no-cache`, scripts/styles with `?v=<hash>` one year `immutable`, everything else one hour.
+- Tests: `tests/build-dist.test.js` (skips without esbuild/sharp), `tests/ms-v12-server-static.test.js`; the Pages
+  guard test now checks the allowlist in `build-dist.js`.

@@ -16,6 +16,7 @@ npm run db:init && npm run db:seed
 npm run dev                     # nodemon server.js -> http://localhost:3001
 npm test                        # scripts/run-tests.js (tests/**/*.test.js + importer tests)
 node scripts/build-content.js   # regenerate index.html regions, quiz_data.js, explanations.js, labs.js data, questions.json, seeds
+node scripts/build-dist.js      # build the minified GitHub Pages site into dist/ (WebP images, split cacheable files)
 npm run check:question-sync
 node scripts/sync-template.js --write-manifest        # after any engine change (bump templateVersion first)
 node scripts/sync-template.js ../SecurityX            # dry run of a sync into a course; add --apply to write

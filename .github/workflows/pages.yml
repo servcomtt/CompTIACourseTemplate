@@ -41,14 +41,13 @@ jobs:
           node-version: 22
       - name: Regenerate content
         run: node scripts/build-content.js
-      - name: Assemble dist (explicit file list)
-        run: |
-          mkdir -p dist/quiz_images
-          cd content/study-spa
-          cp index.html db-client.js explanations.js labs.js quiz_data.js quiz_data_full.js question_images.js ../../dist/
-          cp -r assets ../../dist/
-          if [ -d quiz_images ]; then cp -r quiz_images/. ../../dist/quiz_images/; fi
-          cp index.html ../../dist/404.html
+      - name: Install build tools
+        # esbuild and sharp ship prebuilt binaries; no install scripts are needed (or run).
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build dist (explicit file list, minified, WebP images)
+        # scripts/build-dist.js copies an allowlist of study-app files, splits index.html into cacheable
+        # course-data / app files, minifies them and converts lesson and question images to WebP.
+        run: node scripts/build-dist.js --out dist
       - name: Leak guard (allowlist model)
         run: |
           test -f dist/quiz_data_full.js || { echo "dist/quiz_data_full.js missing"; exit 1; }

@@ -64,3 +64,4 @@ npm-debug.log*
 content/private/
 # NOTE: content/study-spa/quiz_data_full.js (generated full question bank) is TRACKED and public by decision.
 # Everything under content/private/ (qa.txt, exhibits, held-back, hold, verification, fixes, interactive) stays private.
+dist/
