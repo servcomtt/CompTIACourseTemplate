@@ -74,6 +74,8 @@ const termGroups = (fs.existsSync(path.join(src, 'terms.js')) ? require(path.joi
 const acronyms = fs.existsSync(path.join(src, 'acronyms.js')) ? require(path.join(src, 'acronyms.js')) : [];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Topic titles are HTML in the content (rendered as such in the topic slide); nav labels and <option>s need plain text.
+const plainTitle = (s) => String(s).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
 const jsq = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 const json = (v) => JSON.stringify(v, null, 2);
 
@@ -308,11 +310,20 @@ ${objectivesListHtml(c)}
         </ul>
       </div>
       <div class="card">
-        <div class="topic-viewer-header">
+        <div class="topic-viewer-header" id="tvh-${c.id}">
           <h3><span class="icon">📖</span> Key Topics</h3>
           <span class="topic-counter" id="tc-${c.id}">Topic 1 of ${c.topics.length}</span>
         </div>
-        <div class="topic-dots" id="tdots-${c.id}"></div>
+        <div class="topic-jump-row" role="group" aria-label="Topic navigation">
+          <button type="button" class="btn btn-outline topic-step" id="tp-prevtop-${c.id}" onclick="prevTopic('${c.id}', 'top')" aria-label="Previous topic" disabled>◀ Previous</button>
+          <label class="topic-jump-label" for="tp-jump-${c.id}">Go to topic</label>
+          <select class="topic-jump" id="tp-jump-${c.id}" onchange="jumpTopic('${c.id}', this.value)">
+${c.topics.map((t, k) => `            <option value="${k}">${k + 1}. ${esc(plainTitle(t.title))}</option>`).join('\n')}
+          </select>
+          <button type="button" class="btn btn-primary topic-step" id="tp-nexttop-${c.id}" onclick="nextTopic('${c.id}', 'top')" aria-label="Next topic"${c.topics.length > 1 ? '' : ' disabled'}>Next ▶</button>
+        </div>
+        <div class="topic-dots" id="tdots-${c.id}" role="group" aria-label="Topics in this chapter"></div>
+        <div class="gs-sr-only" id="tp-live-${c.id}" aria-live="polite"></div>
         <div class="topic-viewer" id="topic-viewer-${c.id}"><div style="text-align:center;padding:30px;color:var(--text-muted)">Loading topics…</div></div>
         <div class="topic-progress-row" style="display:flex;align-items:center;gap:10px;margin:12px 0 6px">
           <span style="font-size:12px;color:var(--text-muted)" id="tp-label-${c.id}">0 of ${c.topics.length} topics covered</span>
@@ -320,10 +331,18 @@ ${objectivesListHtml(c)}
             <div id="tp-bar-${c.id}" style="height:100%;background:var(--accent);border-radius:3px;width:0%;transition:width 0.4s"></div>
           </div>
         </div>
-        <div class="topic-nav-bar">
-          <button class="btn btn-outline" id="tp-prev-${c.id}" onclick="prevTopic('${c.id}')" disabled>← Previous</button>
-          <button class="btn btn-primary" id="tp-next-${c.id}" onclick="nextTopic('${c.id}')">Next Topic ▶</button>
+        <div class="topic-nav-bar" role="group" aria-label="Previous and next topic">
+          <button type="button" class="topic-nav-card prev" id="tp-prev-${c.id}" onclick="prevTopic('${c.id}', 'bottom')" disabled>
+            <span class="tnc-dir">◀ Previous topic</span>
+            <span class="tnc-title" id="tp-prev-title-${c.id}">This is the first topic</span>
+          </button>
+          <span class="topic-nav-pos" id="tp-pos-${c.id}" aria-hidden="true">1 / ${c.topics.length}</span>
+          <button type="button" class="topic-nav-card next${c.topics.length > 1 ? '' : ' is-finish'}" id="tp-next-${c.id}" onclick="nextTopic('${c.id}', 'bottom')">
+            <span class="tnc-dir" id="tp-next-dir-${c.id}">${c.topics.length > 1 ? 'Next topic ▶' : '✓ All topics covered'}</span>
+            <span class="tnc-title" id="tp-next-title-${c.id}">${c.topics.length > 1 ? `2. ${esc(plainTitle(c.topics[1].title))}` : 'Continue to Scenarios ▶'}</span>
+          </button>
         </div>
+        <p class="topic-nav-hint">Tip: press the ← and → arrow keys to move between topics.</p>
       </div>
       <div class="card">
         <h3><span class="icon">🏋️</span> Training Scenarios</h3>

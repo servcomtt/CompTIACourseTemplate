@@ -45,6 +45,20 @@ Never change `storagePrefix` after learners have used a course: their saved prog
 `tests/template-drift.test.js` fails in a course whose engine files no longer match the template version it records,
 so an edit made directly in a course is caught. Move that edit into the template instead.
 
+## template-v16
+
+Clearer topic navigation inside a chapter's Topics tab (`scripts/build-content.js` chapter markup, `content/study-spa/index.html`).
+
+- A jump row above the topic: Previous, a "Go to topic" list of every topic title, Next.
+- Numbered topic buttons replace the small dots. Covered topics show a check mark and the current one is filled and
+  underlined, so state does not depend on colour alone. Each has the topic title as its name.
+- Below the topic, a bordered bar with two large buttons that name the previous and next topic ("2. Title") and a
+  "3 / 8" position. On the last topic Next reads "All topics covered" and continues to the Scenarios tab.
+- Left/Right arrow keys move between topics while the Topics tab is open (not while typing, in a dialog, or on a
+  control that uses arrows). Moving from the bottom bar scrolls to the new topic's start and focuses its title; a
+  live region announces "Topic N of M: title".
+- Tests: `tests/topic-nav.test.js`.
+
 ## template-v12
 
 Fixes from the December 2026 engine review (plan: Claude Doc "Course apps engine review and improvement plan").
