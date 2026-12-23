@@ -44,7 +44,7 @@
     "uuid": "^13.0.0"
   },
   "optionalDependencies": {
-    "pg": "^8.20.0"
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
